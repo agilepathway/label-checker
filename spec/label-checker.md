@@ -196,25 +196,19 @@ Upon completion of a label check run on a pull request, the label checker provid
 | None of release:major, release:minor, release:patch are present. | release:minor | Failure | release:minor |
 | All of release:major, release:minor, release:patch are present. | release:major, release:minor | Failure | release:major, release:minor |
 
+| Criterion | Labels on the pull request | Outcome | Matched labels |
+|---|---|---|---|
+| Exactly one label starting with release: is present. | release:minor | Success | release:minor |
+| Exactly one label starting with release: is present. | release:minor, release:patch | Failure | release:minor, release:patch |
+
 ### Example
+
+Multiple checks combined
 
 | Criterion 1 | Criterion 2 | Labels on the pull request | Criterion 1 outcome | Criterion 2 outcome | Overall outcome | Matched labels |
 |---|---|---|---|---|---|---|
 | Exactly one of patch is present. | At least one of minor is present. | major, minor, patch | Success | Success | Success | minor, patch |
 | Exactly one of release:major, release:minor, release:patch is present. | At least one of area:documentation, area:testing is present. | release:minor, area:documentation | Success | Success | Success | release:minor, area:documentation |
 | Exactly one of release:major, release:minor, release:patch is present. | None of release:major, release:minor, release:patch are present. | release:minor | Success | Failure | Failure | release:minor |
-
----
-
-## Rule
-
-Prefix-mode checks include labels beginning with the configured prefix.
-
-### Example
-
-| Criterion | Labels on the pull request | Outcome | Matched labels |
-|---|---|---|---|
-| Exactly one label starting with release: is present. | release:minor | Success | release:minor |
-| Exactly one label starting with release: is present. | release:minor, release:patch | Failure | release:minor, release:patch |
 
 ---

@@ -40,6 +40,10 @@ const supplementaryHeadings = [
 	unpublished("Expected stderr"),
 ];
 
+type ExecutableExampleContent = Pick<Example, "content"> & {
+	associatedData: { prefixMode: boolean };
+};
+
 function executableExample({
 	prefixMode = false,
 	includeMatchedLabels = false,
@@ -52,7 +56,7 @@ function executableExample({
 	caption?: Text;
 	headings: HeadingInput[];
 	rows: NonEmptyArray<ExampleInputRow>;
-}): Pick<Example, "content" | "associatedData"> {
+}): ExecutableExampleContent {
 	const [firstRow, ...remainingRows] = rows;
 	const toTableRow = (
 		{ values, expected, pullRequestNumber }: ExampleInputRow,
@@ -84,6 +88,22 @@ function executableExample({
 				}),
 			},
 		],
+	};
+}
+
+function combineExactAndPrefixExamples(
+	exactExample: ExecutableExampleContent,
+	prefixExample: ExecutableExampleContent,
+): Example {
+	return {
+		id: "matched_labels_exact_and_prefix_criteria",
+		content: [exactExample.content[0], prefixExample.content[0]],
+		associatedData: {
+			prefixMode: [
+				exactExample.associatedData.prefixMode,
+				prefixExample.associatedData.prefixMode,
+			],
+		},
 	};
 }
 
@@ -961,14 +981,43 @@ const oneReleasePrefixCriterion = criterion(
 	"Exactly one",
 );
 
+const matchedLabelsPrefixExample = executableExample({
+	prefixMode: true,
+	includeMatchedLabels: true,
+	headings: ["Criterion", "Labels on the pull request", "Outcome"],
+	rows: [
+		{
+			values: [oneReleasePrefixCriterion, "release:minor", "Success"],
+			expected: {
+				stdout:
+					"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'release:', and found 1: 'release:minor'\n",
+				stderr: "",
+				matchedLabels: ["release:minor"],
+			},
+		},
+		{
+			values: [
+				oneReleasePrefixCriterion,
+				"release:minor, release:patch",
+				"Failure",
+			],
+			expected: {
+				stdout: "Checking GitHub labels ...\n",
+				stderr:
+					"::error:: Label check failed: required 1 prefixed with 'release:', but found 2: 'release:minor', 'release:patch'\n",
+				matchedLabels: ["release:minor", "release:patch"],
+			},
+		},
+	],
+});
+
 const matchedLabelsRules: Rule[] = [
 	{
 		definition:
 			"Upon completion of a label check run on a pull request, the label checker provides consumers with the names of the labels on the pull request that matched any of the labels or prefixes specified in its criteria (regardless of whether each criterion was met successfully or not).",
 		examples: [
-			{
-				id: "matched_labels_exact_criteria",
-				...executableExample({
+			combineExactAndPrefixExamples(
+				executableExample({
 					includeMatchedLabels: true,
 					headings: ["Criterion", "Labels on the pull request", "Outcome"],
 					rows: [
@@ -1040,11 +1089,13 @@ const matchedLabelsRules: Rule[] = [
 						},
 					],
 				}),
-			},
+				matchedLabelsPrefixExample,
+			),
 			{
 				id: "matched_labels_multiple_criteria",
 				...executableExample({
 					includeMatchedLabels: true,
+					caption: "Multiple checks combined",
 					headings: [
 						"Criterion 1",
 						"Criterion 2",
@@ -1101,44 +1152,6 @@ const matchedLabelsRules: Rule[] = [
 								stderr:
 									"::error:: Label check failed: required none of 'release:major', 'release:minor', 'release:patch', but found 1: 'release:minor'\n",
 								matchedLabels: ["release:minor"],
-							},
-						},
-					],
-				}),
-			},
-		],
-	},
-	{
-		definition:
-			"Prefix-mode checks include labels beginning with the configured prefix.",
-		examples: [
-			{
-				id: "matched_labels_prefix_criteria",
-				...executableExample({
-					prefixMode: true,
-					includeMatchedLabels: true,
-					headings: ["Criterion", "Labels on the pull request", "Outcome"],
-					rows: [
-						{
-							values: [oneReleasePrefixCriterion, "release:minor", "Success"],
-							expected: {
-								stdout:
-									"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'release:', and found 1: 'release:minor'\n",
-								stderr: "",
-								matchedLabels: ["release:minor"],
-							},
-						},
-						{
-							values: [
-								oneReleasePrefixCriterion,
-								"release:minor, release:patch",
-								"Failure",
-							],
-							expected: {
-								stdout: "Checking GitHub labels ...\n",
-								stderr:
-									"::error:: Label check failed: required 1 prefixed with 'release:', but found 2: 'release:minor', 'release:patch'\n",
-								matchedLabels: ["release:minor", "release:patch"],
 							},
 						},
 					],

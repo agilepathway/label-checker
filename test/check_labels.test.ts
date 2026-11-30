@@ -9,8 +9,8 @@ import {
 	type Example,
 	expandText,
 	hasColumn,
-	soleTable,
 	type Text,
+	tableAt,
 } from "../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../shared/specification-by-example/src/specification-test-registration.ts";
 import {
@@ -77,42 +77,89 @@ registerSpecificationTests(labelCheckerSpecification, (example) =>
 );
 
 async function verifySpecificationExample(example: Example): Promise<void> {
-	const exampleTable = soleTable(example);
-	const verifiesMatchedLabels = hasColumn(exampleTable, "Matched labels");
-	const prefixMode = example.associatedData?.prefixMode;
-	assert(typeof prefixMode === "boolean", "Expected a boolean prefix mode");
-	for (const row of exampleTable.rows) {
-		const pullRequestNumber = parsePullRequestNumber(
-			cellAt(row, "Pull request number"),
-		);
-		const expectedStdout = cellAt(row, "Expected stdout");
-		const expectedStderr = cellAt(row, "Expected stderr");
-		const labels = parseLabels(cellAt(row, "Labels on the pull request"));
-		const requirements: Requirements = {};
-		const criteria = row
-			.filter((cell) =>
-				/^Criterion(?: \d+)?$/.test(expandText(cell.heading.name)),
-			)
-			.map(criterionFromCell);
-		for (const criterion of criteria)
-			requirements[criterion.requirement] = criterion.input;
-		const outcome = cellAtAnyOf(row, "Outcome", "Overall outcome");
-		const expectedOutcome = interpretOutcome(outcome);
-		const result = await runLabelCheck({
-			pullRequestNumber,
-			labels,
-			requirements,
-			prefixMode,
-			forceVirtual: verifiesMatchedLabels,
-		});
-		const expectedMatchedLabels = verifiesMatchedLabels
-			? parseExpectedMatchedLabels(cellAt(row, "Matched labels"))
-			: expectedMatches(labels, requirements, prefixMode);
-		assert.equal(result.status, expectedOutcome.status);
-		assert.equal(result.stdout, expectedStdout);
-		assert.equal(result.stderr, expectedStderr);
-		assertOutput(result.output, expectedOutcome.output, expectedMatchedLabels);
+	const tableCount = example.content.filter(
+		(item) => item.type === "table",
+	).length;
+	const prefixModes = getPrefixModes(example, tableCount);
+	for (let tableIndex = 0; tableIndex < tableCount; tableIndex++) {
+		const prefixMode = prefixModes[tableIndex];
+		assert(typeof prefixMode === "boolean", "Expected a boolean prefix mode");
+		await verifySpecificationTable(example, tableIndex, prefixMode);
 	}
+}
+
+function getPrefixModes(example: Example, tableCount: number): boolean[] {
+	const prefixModeData = example.associatedData?.prefixMode;
+	assert(
+		typeof prefixModeData === "boolean" || isBooleanArray(prefixModeData),
+		"Expected a boolean prefix mode or a boolean prefix mode per table",
+	);
+	const prefixModes =
+		typeof prefixModeData === "boolean"
+			? Array.from({ length: tableCount }, () => prefixModeData)
+			: prefixModeData;
+	assert.equal(
+		prefixModes.length,
+		tableCount,
+		"Expected one prefix mode per table",
+	);
+	return prefixModes;
+}
+
+async function verifySpecificationTable(
+	example: Example,
+	tableIndex: number,
+	prefixMode: boolean,
+): Promise<void> {
+	const exampleTable = tableAt(example, tableIndex);
+	const verifiesMatchedLabels = hasColumn(exampleTable, "Matched labels");
+	for (const row of exampleTable.rows) {
+		await verifySpecificationRow(row, prefixMode, verifiesMatchedLabels);
+	}
+}
+
+async function verifySpecificationRow(
+	row: readonly Cell[],
+	prefixMode: boolean,
+	verifiesMatchedLabels: boolean,
+): Promise<void> {
+	const pullRequestNumber = parsePullRequestNumber(
+		cellAt(row, "Pull request number"),
+	);
+	const expectedStdout = cellAt(row, "Expected stdout");
+	const expectedStderr = cellAt(row, "Expected stderr");
+	const labels = parseLabels(cellAt(row, "Labels on the pull request"));
+	const requirements: Requirements = {};
+	const criteria = row
+		.filter((cell) =>
+			/^Criterion(?: \d+)?$/.test(expandText(cell.heading.name)),
+		)
+		.map(criterionFromCell);
+	for (const criterion of criteria)
+		requirements[criterion.requirement] = criterion.input;
+	const expectedOutcome = interpretOutcome(
+		cellAtAnyOf(row, "Outcome", "Overall outcome"),
+	);
+	const result = await runLabelCheck({
+		pullRequestNumber,
+		labels,
+		requirements,
+		prefixMode,
+		forceVirtual: verifiesMatchedLabels,
+	});
+	const expectedMatchedLabels = verifiesMatchedLabels
+		? parseExpectedMatchedLabels(cellAt(row, "Matched labels"))
+		: expectedMatches(labels, requirements, prefixMode);
+	assert.equal(result.status, expectedOutcome.status);
+	assert.equal(result.stdout, expectedStdout);
+	assert.equal(result.stderr, expectedStderr);
+	assertOutput(result.output, expectedOutcome.output, expectedMatchedLabels);
+}
+
+function isBooleanArray(value: unknown): value is boolean[] {
+	return (
+		Array.isArray(value) && value.every((mode) => typeof mode === "boolean")
+	);
 }
 
 function assertOutput(
