@@ -16,7 +16,6 @@ import { registerSpecificationTests } from "../shared/specification-by-example/s
 import {
 	type CriterionOperator,
 	labelCheckerSpecification,
-	matchedLabelsSpecification,
 } from "./check_labels_specification.ts";
 import {
 	type Requirement,
@@ -74,10 +73,6 @@ test("published label-checker specification is up to date", async () => {
 });
 
 registerSpecificationTests(labelCheckerSpecification, (example) =>
-	verifySpecificationExample(example),
-);
-
-registerSpecificationTests(matchedLabelsSpecification, (example) =>
 	verifySpecificationExample(example),
 );
 

@@ -180,3 +180,38 @@ The label checker can combine multiple checks together.
 | None of major, minor, patch are present. | Exactly one of major, minor, patch is present. | All of major, minor, patch are present. | At least one of major, minor, patch is present. | major, minor, patch | Failure | Failure | Success | Success | Failure |
 
 ---
+
+## Rule
+
+The `matched_labels` output contains each pull-request label matching any configured criterion, in pull-request label order, regardless of validation outcome.
+
+### Example
+
+| Criterion | Labels on the pull request | Outcome | Matched labels |
+|---|---|---|---|
+| Exactly one of major, minor, patch is present. | minor | Success | ["minor"] |
+| Exactly one of major, minor, patch is present. | minor, patch | Failure | ["minor","patch"] |
+| None of major, minor, patch are present. | (none) | Success | [] |
+| None of major, minor, patch are present. | minor | Failure | ["minor"] |
+| All of major, minor, patch are present. | minor, patch | Failure | ["minor","patch"] |
+
+### Example
+
+| Criterion 1 | Criterion 2 | Labels on the pull request | Criterion 1 outcome | Criterion 2 outcome | Overall outcome | Matched labels |
+|---|---|---|---|---|---|---|
+| Exactly one of patch is present. | At least one of minor is present. | major, minor, patch | Success | Success | Success | ["minor","patch"] |
+| Exactly one of major, minor, patch is present. | At least one of major, patch is present. | major, minor, patch | Failure | Success | Failure | ["major","minor","patch"] |
+
+---
+
+## Rule
+
+Prefix-mode checks include labels beginning with the configured prefix.
+
+### Example
+
+| Criterion | Labels on the pull request | Outcome | Matched labels |
+|---|---|---|---|
+| Exactly one label starting with type: is present. | type:fix, type:feature | Failure | ["type:fix","type:feature"] |
+
+---
