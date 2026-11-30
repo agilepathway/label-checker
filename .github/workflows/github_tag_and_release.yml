@@ -25,7 +25,7 @@ jobs:
         id: calculate-version
         uses: ./.github/actions/semantic-version-calculator
         with:
-          increment: patch
+          increment: minor
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       -
