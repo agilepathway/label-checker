@@ -40,10 +40,6 @@ const supplementaryHeadings = [
 	unpublished("Expected stderr"),
 ];
 
-type ExecutableExampleContent = Pick<Example, "content"> & {
-	associatedData: { prefixMode: boolean };
-};
-
 function executableExample({
 	prefixMode = false,
 	includeMatchedLabels = false,
@@ -56,7 +52,7 @@ function executableExample({
 	caption?: Text;
 	headings: HeadingInput[];
 	rows: NonEmptyArray<ExampleInputRow>;
-}): ExecutableExampleContent {
+}): Pick<Example, "content" | "associatedData"> {
 	const [firstRow, ...remainingRows] = rows;
 	const toTableRow = (
 		{ values, expected, pullRequestNumber }: ExampleInputRow,
@@ -88,22 +84,6 @@ function executableExample({
 				}),
 			},
 		],
-	};
-}
-
-function combineExactAndPrefixExamples(
-	exactExample: ExecutableExampleContent,
-	prefixExample: ExecutableExampleContent,
-): Example {
-	return {
-		id: "matched_labels_exact_and_prefix_criteria",
-		content: [exactExample.content[0], prefixExample.content[0]],
-		associatedData: {
-			prefixMode: [
-				exactExample.associatedData.prefixMode,
-				prefixExample.associatedData.prefixMode,
-			],
-		},
 	};
 }
 
@@ -1016,8 +996,9 @@ const matchedLabelsRules: Rule[] = [
 		definition:
 			"Upon completion of a label check run on a pull request, the label checker provides consumers with the names of the labels on the pull request that matched any of the labels or prefixes specified in its criteria (regardless of whether each criterion was met successfully or not).",
 		examples: [
-			combineExactAndPrefixExamples(
-				executableExample({
+			{
+				id: "matched_labels_exact_criteria",
+				...executableExample({
 					includeMatchedLabels: true,
 					headings: ["Criterion", "Labels on the pull request", "Outcome"],
 					rows: [
@@ -1089,8 +1070,11 @@ const matchedLabelsRules: Rule[] = [
 						},
 					],
 				}),
-				matchedLabelsPrefixExample,
-			),
+			},
+			{
+				id: "matched_labels_prefix_criteria",
+				...matchedLabelsPrefixExample,
+			},
 			{
 				id: "matched_labels_multiple_criteria",
 				...executableExample({

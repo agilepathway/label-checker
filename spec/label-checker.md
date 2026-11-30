@@ -196,6 +196,8 @@ Upon completion of a label check run on a pull request, the label checker provid
 | None of release:major, release:minor, release:patch are present. | release:minor | Failure | release:minor |
 | All of release:major, release:minor, release:patch are present. | release:major, release:minor | Failure | release:major, release:minor |
 
+### Example
+
 | Criterion | Labels on the pull request | Outcome | Matched labels |
 |---|---|---|---|
 | Exactly one label starting with release: is present. | release:minor | Success | release:minor |
