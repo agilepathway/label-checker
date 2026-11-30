@@ -8,6 +8,7 @@ import {
 	cellAtAnyOf,
 	type Example,
 	expandText,
+	hasColumn,
 	soleTable,
 	type Text,
 } from "../shared/specification-by-example/src/specification-by-example.ts";
@@ -79,34 +80,80 @@ async function verifySpecificationExample(example: Example): Promise<void> {
 	const exampleTable = soleTable(example);
 	const prefixMode = example.associatedData?.prefixMode;
 	assert(typeof prefixMode === "boolean", "Expected a boolean prefix mode");
+	const verifiesMatchedLabels = hasColumn(exampleTable, "Matched labels");
 	for (const row of exampleTable.rows) {
-		const pullRequestNumber = parsePullRequestNumber(
-			cellAt(row, "Pull request number"),
-		);
-		const expectedStdout = cellAt(row, "Expected stdout");
-		const expectedStderr = cellAt(row, "Expected stderr");
-		const labels = parseLabels(cellAt(row, "Labels on the pull request"));
-		const requirements: Requirements = {};
-		const criteria = row
-			.filter((cell) =>
-				/^Criterion(?: \d+)?$/.test(expandText(cell.heading.name)),
-			)
-			.map(criterionFromCell);
-		for (const criterion of criteria)
-			requirements[criterion.requirement] = criterion.input;
-		const outcome = cellAtAnyOf(row, "Outcome", "Overall outcome");
-		const expectedOutcome = interpretOutcome(outcome);
-		const result = await runLabelCheck({
-			pullRequestNumber,
-			labels,
-			requirements,
-			prefixMode,
-		});
-		assert.equal(result.status, expectedOutcome.status);
-		assert.equal(result.stdout, expectedStdout);
-		assert.equal(result.stderr, expectedStderr);
-		assert.equal(result.output, expectedOutcome.output);
+		await verifySpecificationRow(row, prefixMode, verifiesMatchedLabels);
 	}
+}
+
+async function verifySpecificationRow(
+	row: readonly Cell[],
+	prefixMode: boolean,
+	verifiesMatchedLabels: boolean,
+): Promise<void> {
+	const pullRequestNumber = parsePullRequestNumber(
+		cellAt(row, "Pull request number"),
+	);
+	const expectedStdout = cellAt(row, "Expected stdout");
+	const expectedStderr = cellAt(row, "Expected stderr");
+	const labels = parseLabels(cellAt(row, "Labels on the pull request"));
+	const requirements: Requirements = {};
+	const criteria = row
+		.filter((cell) =>
+			/^Criterion(?: \d+)?$/.test(expandText(cell.heading.name)),
+		)
+		.map(criterionFromCell);
+	for (const criterion of criteria)
+		requirements[criterion.requirement] = criterion.input;
+	const expectedOutcome = interpretOutcome(
+		cellAtAnyOf(row, "Outcome", "Overall outcome"),
+	);
+	const result = await runLabelCheck({
+		pullRequestNumber,
+		labels,
+		requirements,
+		prefixMode,
+		forceVirtual: verifiesMatchedLabels,
+	});
+	const expectedMatchedLabels = verifiesMatchedLabels
+		? parseExpectedMatchedLabels(cellAt(row, "Matched labels"))
+		: expectedMatches(labels, requirements, prefixMode);
+	assert.equal(result.status, expectedOutcome.status);
+	assert.equal(result.stdout, expectedStdout);
+	assert.equal(result.stderr, expectedStderr);
+	assertOutput(result.output, expectedOutcome.output, expectedMatchedLabels);
+}
+
+function assertOutput(
+	output: string,
+	expectedLabelCheck: string,
+	expectedMatchedLabels: string[],
+): void {
+	assert.equal(
+		output,
+		`${expectedLabelCheck}\nmatched_labels=${JSON.stringify(expectedMatchedLabels)}\n`,
+	);
+}
+
+function parseExpectedMatchedLabels(value: string): string[] {
+	return value === "" ? [] : value.split(", ");
+}
+
+function expectedMatches(
+	labels: string[],
+	requirements: Requirements,
+	prefixMode: boolean,
+): string[] {
+	const criteria = Object.values(requirements).flatMap(
+		(value) => value?.split(",") ?? [],
+	);
+	return labels.filter(
+		(label, index) =>
+			labels.indexOf(label) === index &&
+			criteria.some((criterion) =>
+				prefixMode ? label.startsWith(criterion) : label === criterion,
+			),
+	);
 }
 
 function parsePullRequestNumber(value: string): number {
