@@ -943,6 +943,18 @@ const anyAreaCriterion = criterion(
 	"At least one of",
 );
 
+const patchCriterion = criterion(
+	"{operator} {required} is present.",
+	{ required: "patch" },
+	"Exactly one of",
+);
+
+const minorCriterion = criterion(
+	"{operator} {required} is present.",
+	{ required: "minor" },
+	"At least one of",
+);
+
 const oneReleasePrefixCriterion = criterion(
 	"{operator} label starting with {prefix} is present.",
 	{ prefix: "release:" },
@@ -1042,6 +1054,22 @@ const matchedLabelsRules: Rule[] = [
 						"Overall outcome",
 					],
 					rows: [
+						{
+							values: [
+								patchCriterion,
+								minorCriterion,
+								"major, minor, patch",
+								"Success",
+								"Success",
+								"Success",
+							],
+							expected: {
+								stdout:
+									"Checking GitHub labels ...\nLabel check successful: required 1 of 'patch', and found 1: 'patch'\nLabel check successful: required any of 'minor', and found 1: 'minor'\n",
+								stderr: "",
+								matchedLabels: ["minor", "patch"],
+							},
+						},
 						{
 							values: [
 								releaseCriterion,
