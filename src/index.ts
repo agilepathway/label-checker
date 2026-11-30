@@ -76,10 +76,18 @@ function findMatchedLabels(
 	return [...new Set(labels)].filter((label) =>
 		checks.some(([, specified]) =>
 			specified.some((criterion) =>
-				prefixMode ? label.startsWith(criterion) : label === criterion,
+				matchesCriterion(label, criterion, prefixMode),
 			),
 		),
 	);
+}
+
+function matchesCriterion(
+	label: string,
+	criterion: string,
+	prefixMode: boolean,
+): boolean {
+	return prefixMode ? label.startsWith(criterion) : label === criterion;
 }
 
 function runChecks(
@@ -121,9 +129,9 @@ function checkLabels(
 		return { valid: false, message: "", error: checkError.error };
 	}
 	const found = labels.filter((label) =>
-		prefixMode
-			? specified.some((prefix) => label.startsWith(prefix))
-			: specified.includes(label),
+		specified.some((criterion) =>
+			matchesCriterion(label, criterion, prefixMode),
+		),
 	);
 	const valid = isValidRequirement(kind, found.length, specified.length);
 	return {

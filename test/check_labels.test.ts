@@ -109,30 +109,51 @@ async function verifySpecificationExample(example: Example): Promise<void> {
 			requirements,
 			prefixMode,
 		});
+		const expectedMatchedLabels = verifiesMatchedLabels
+			? parseExpectedMatchedLabels(cellAt(row, "Matched labels"))
+			: expectedMatches(labels, requirements, prefixMode);
 		assert.equal(result.status, expectedOutcome.status);
 		assert.equal(result.stdout, expectedStdout);
 		assert.equal(result.stderr, expectedStderr);
-		assertOutput(
-			result.output,
-			expectedOutcome.output,
-			verifiesMatchedLabels ? cellAt(row, "Matched labels") : undefined,
-		);
+		assertOutput(result.output, expectedOutcome.output, expectedMatchedLabels);
 	}
 }
 
 function assertOutput(
 	output: string,
 	expectedLabelCheck: string,
-	expectedMatchedLabels?: string,
+	expectedMatchedLabels: string[],
 ): void {
-	const outputLines = output.split(/\r?\n/);
-	assert.equal(outputLines[0], expectedLabelCheck);
-	if (expectedMatchedLabels !== undefined) {
-		assert.equal(
-			outputLines.find((line) => line.startsWith("matched_labels=")),
-			`matched_labels=${expectedMatchedLabels}`,
-		);
-	}
+	assert.equal(
+		output,
+		`${expectedLabelCheck}\nmatched_labels=${JSON.stringify(expectedMatchedLabels)}\n`,
+	);
+}
+
+function parseExpectedMatchedLabels(value: string): string[] {
+	const labels: unknown = JSON.parse(value);
+	assert(
+		Array.isArray(labels) && labels.every((label) => typeof label === "string"),
+		"Expected matched labels to be a JSON array of strings",
+	);
+	return labels;
+}
+
+function expectedMatches(
+	labels: string[],
+	requirements: Requirements,
+	prefixMode: boolean,
+): string[] {
+	const criteria = Object.values(requirements).flatMap(
+		(value) => value?.split(",") ?? [],
+	);
+	return labels.filter(
+		(label, index) =>
+			labels.indexOf(label) === index &&
+			criteria.some((criterion) =>
+				prefixMode ? label.startsWith(criterion) : label === criterion,
+			),
+	);
 }
 
 function parsePullRequestNumber(value: string): number {

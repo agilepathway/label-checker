@@ -944,6 +944,18 @@ const anyVersionCriterion = criterion(
 	"At least one of",
 );
 
+const patchCriterion = criterion(
+	"{operator} {required} is present.",
+	{ required: "patch" },
+	"Exactly one of",
+);
+
+const minorCriterion = criterion(
+	"{operator} {required} is present.",
+	{ required: "minor" },
+	"At least one of",
+);
+
 const oneTypePrefixCriterion = criterion(
 	"{operator} label starting with {prefix} is present.",
 	{ prefix: "type:" },
@@ -1029,6 +1041,23 @@ export const matchedLabelsSpecification: Specification = {
 							"Overall outcome",
 						],
 						rows: [
+							{
+								pullRequestNumber: 4,
+								values: [
+									patchCriterion,
+									minorCriterion,
+									"major, minor, patch",
+									"Success",
+									"Success",
+									"Success",
+								],
+								expected: {
+									stdout:
+										"Checking GitHub labels ...\nLabel check successful: required 1 of 'patch', and found 1: 'patch'\nLabel check successful: required any of 'minor', and found 1: 'minor'\n",
+									stderr: "",
+									matchedLabels: ["minor", "patch"],
+								},
+							},
 							{
 								pullRequestNumber: 4,
 								values: [
