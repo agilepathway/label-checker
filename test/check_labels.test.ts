@@ -103,6 +103,7 @@ async function verifySpecificationExample(example: Example): Promise<void> {
 			labels,
 			requirements,
 			prefixMode,
+			forceVirtual: verifiesMatchedLabels,
 		});
 		const expectedMatchedLabels = verifiesMatchedLabels
 			? parseExpectedMatchedLabels(cellAt(row, "Matched labels"))
@@ -126,12 +127,7 @@ function assertOutput(
 }
 
 function parseExpectedMatchedLabels(value: string): string[] {
-	const labels: unknown = JSON.parse(value);
-	assert(
-		Array.isArray(labels) && labels.every((label) => typeof label === "string"),
-		"Expected matched labels to be a JSON array of strings",
-	);
-	return labels;
+	return value === "" ? [] : value.split(", ");
 }
 
 function expectedMatches(

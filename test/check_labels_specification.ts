@@ -62,9 +62,7 @@ function executableExample({
 		String(pullRequestNumber ?? index + 1),
 		expected.stdout,
 		expected.stderr,
-		...(includeMatchedLabels
-			? [JSON.stringify(expected.matchedLabels ?? [])]
-			: []),
+		...(includeMatchedLabels ? [expected.matchedLabels?.join(", ") ?? ""] : []),
 	];
 
 	return {
@@ -921,52 +919,40 @@ export const labelCheckerSpecification: Specification = {
 	],
 };
 
-const versionCriterion = criterion(
+const releaseCriterion = criterion(
 	"{operator} {required} is present.",
-	{ required: "major, minor, patch" },
+	{ required: "release:major, release:minor, release:patch" },
 	"Exactly one of",
 );
 
-const noVersionCriterion = criterion(
+const noReleaseCriterion = criterion(
 	"{operator} {required} are present.",
-	{ required: "major, minor, patch" },
+	{ required: "release:major, release:minor, release:patch" },
 	"None of",
 );
 
-const allVersionCriterion = criterion(
+const allReleaseCriterion = criterion(
 	"{operator} {required} are present.",
-	{ required: "major, minor, patch" },
+	{ required: "release:major, release:minor, release:patch" },
 	"All of",
 );
 
-const anyVersionCriterion = criterion(
+const anyAreaCriterion = criterion(
 	"{operator} {required} is present.",
-	{ required: "major, patch" },
+	{ required: "area:documentation, area:testing" },
 	"At least one of",
 );
 
-const patchCriterion = criterion(
-	"{operator} {required} is present.",
-	{ required: "patch" },
-	"Exactly one of",
-);
-
-const minorCriterion = criterion(
-	"{operator} {required} is present.",
-	{ required: "minor" },
-	"At least one of",
-);
-
-const oneTypePrefixCriterion = criterion(
+const oneReleasePrefixCriterion = criterion(
 	"{operator} label starting with {prefix} is present.",
-	{ prefix: "type:" },
+	{ prefix: "release:" },
 	"Exactly one",
 );
 
 const matchedLabelsRules: Rule[] = [
 	{
 		definition:
-			"The `matched_labels` output contains each pull-request label matching any configured criterion, in pull-request label order, regardless of validation outcome.",
+			"Upon completion of a label check run on a pull request, the label checker provides consumers with the names of the labels on the pull request that matched any of the labels or prefixes specified in its criteria (regardless of whether each criterion was met successfully or not).",
 		examples: [
 			{
 				id: "matched_labels_exact_criteria",
@@ -975,53 +961,69 @@ const matchedLabelsRules: Rule[] = [
 					headings: ["Criterion", "Labels on the pull request", "Outcome"],
 					rows: [
 						{
-							pullRequestNumber: 2,
-							values: [versionCriterion, "minor", "Success"],
+							values: [releaseCriterion, "release:minor", "Success"],
 							expected: {
 								stdout:
-									"Checking GitHub labels ...\nLabel check successful: required 1 of 'major', 'minor', 'patch', and found 1: 'minor'\n",
+									"Checking GitHub labels ...\nLabel check successful: required 1 of 'release:major', 'release:minor', 'release:patch', and found 1: 'release:minor'\n",
 								stderr: "",
-								matchedLabels: ["minor"],
+								matchedLabels: ["release:minor"],
 							},
 						},
 						{
-							pullRequestNumber: 3,
-							values: [versionCriterion, "minor, patch", "Failure"],
+							values: [
+								releaseCriterion,
+								"release:minor, release:patch",
+								"Failure",
+							],
 							expected: {
 								stdout: "Checking GitHub labels ...\n",
 								stderr:
-									"::error:: Label check failed: required 1 of 'major', 'minor', 'patch', but found 2: 'minor', 'patch'\n",
-								matchedLabels: ["minor", "patch"],
+									"::error:: Label check failed: required 1 of 'release:major', 'release:minor', 'release:patch', but found 2: 'release:minor', 'release:patch'\n",
+								matchedLabels: ["release:minor", "release:patch"],
 							},
 						},
 						{
-							pullRequestNumber: 1,
-							values: [noVersionCriterion, "(none)", "Success"],
+							values: [
+								releaseCriterion,
+								"release:minor, some-other-label",
+								"Success",
+							],
 							expected: {
 								stdout:
-									"Checking GitHub labels ...\nLabel check successful: required none of 'major', 'minor', 'patch', and found 0.\n",
+									"Checking GitHub labels ...\nLabel check successful: required 1 of 'release:major', 'release:minor', 'release:patch', and found 1: 'release:minor'\n",
+								stderr: "",
+								matchedLabels: ["release:minor"],
+							},
+						},
+						{
+							values: [noReleaseCriterion, "(none)", "Success"],
+							expected: {
+								stdout:
+									"Checking GitHub labels ...\nLabel check successful: required none of 'release:major', 'release:minor', 'release:patch', and found 0.\n",
 								stderr: "",
 								matchedLabels: [],
 							},
 						},
 						{
-							pullRequestNumber: 2,
-							values: [noVersionCriterion, "minor", "Failure"],
+							values: [noReleaseCriterion, "release:minor", "Failure"],
 							expected: {
 								stdout: "Checking GitHub labels ...\n",
 								stderr:
-									"::error:: Label check failed: required none of 'major', 'minor', 'patch', but found 1: 'minor'\n",
-								matchedLabels: ["minor"],
+									"::error:: Label check failed: required none of 'release:major', 'release:minor', 'release:patch', but found 1: 'release:minor'\n",
+								matchedLabels: ["release:minor"],
 							},
 						},
 						{
-							pullRequestNumber: 3,
-							values: [allVersionCriterion, "minor, patch", "Failure"],
+							values: [
+								allReleaseCriterion,
+								"release:major, release:minor",
+								"Failure",
+							],
 							expected: {
 								stdout: "Checking GitHub labels ...\n",
 								stderr:
-									"::error:: Label check failed: required all of 'major', 'minor', 'patch', but found 2: 'minor', 'patch'\n",
-								matchedLabels: ["minor", "patch"],
+									"::error:: Label check failed: required all of 'release:major', 'release:minor', 'release:patch', but found 2: 'release:major', 'release:minor'\n",
+								matchedLabels: ["release:major", "release:minor"],
 							},
 						},
 					],
@@ -1041,38 +1043,36 @@ const matchedLabelsRules: Rule[] = [
 					],
 					rows: [
 						{
-							pullRequestNumber: 4,
 							values: [
-								patchCriterion,
-								minorCriterion,
-								"major, minor, patch",
+								releaseCriterion,
+								anyAreaCriterion,
+								"release:minor, area:documentation",
 								"Success",
 								"Success",
 								"Success",
 							],
 							expected: {
 								stdout:
-									"Checking GitHub labels ...\nLabel check successful: required 1 of 'patch', and found 1: 'patch'\nLabel check successful: required any of 'minor', and found 1: 'minor'\n",
+									"Checking GitHub labels ...\nLabel check successful: required 1 of 'release:major', 'release:minor', 'release:patch', and found 1: 'release:minor'\nLabel check successful: required any of 'area:documentation', 'area:testing', and found 1: 'area:documentation'\n",
 								stderr: "",
-								matchedLabels: ["minor", "patch"],
+								matchedLabels: ["release:minor", "area:documentation"],
 							},
 						},
 						{
-							pullRequestNumber: 4,
 							values: [
-								versionCriterion,
-								anyVersionCriterion,
-								"major, minor, patch",
-								"Failure",
+								releaseCriterion,
+								noReleaseCriterion,
+								"release:minor",
 								"Success",
+								"Failure",
 								"Failure",
 							],
 							expected: {
 								stdout:
-									"Checking GitHub labels ...\nLabel check successful: required any of 'major', 'patch', and found 2: 'major', 'patch'\n",
+									"Checking GitHub labels ...\nLabel check successful: required 1 of 'release:major', 'release:minor', 'release:patch', and found 1: 'release:minor'\n",
 								stderr:
-									"::error:: Label check failed: required 1 of 'major', 'minor', 'patch', but found 3: 'major', 'minor', 'patch'\n",
-								matchedLabels: ["major", "minor", "patch"],
+									"::error:: Label check failed: required none of 'release:major', 'release:minor', 'release:patch', but found 1: 'release:minor'\n",
+								matchedLabels: ["release:minor"],
 							},
 						},
 					],
@@ -1092,17 +1092,25 @@ const matchedLabelsRules: Rule[] = [
 					headings: ["Criterion", "Labels on the pull request", "Outcome"],
 					rows: [
 						{
-							pullRequestNumber: 6,
+							values: [oneReleasePrefixCriterion, "release:minor", "Success"],
+							expected: {
+								stdout:
+									"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'release:', and found 1: 'release:minor'\n",
+								stderr: "",
+								matchedLabels: ["release:minor"],
+							},
+						},
+						{
 							values: [
-								oneTypePrefixCriterion,
-								"type:fix, type:feature",
+								oneReleasePrefixCriterion,
+								"release:minor, release:patch",
 								"Failure",
 							],
 							expected: {
 								stdout: "Checking GitHub labels ...\n",
 								stderr:
-									"::error:: Label check failed: required 1 prefixed with 'type:', but found 2: 'type:fix', 'type:feature'\n",
-								matchedLabels: ["type:fix", "type:feature"],
+									"::error:: Label check failed: required 1 prefixed with 'release:', but found 2: 'release:minor', 'release:patch'\n",
+								matchedLabels: ["release:minor", "release:patch"],
 							},
 						},
 					],

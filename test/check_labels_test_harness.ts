@@ -13,18 +13,20 @@ export async function runLabelCheck({
 	labels,
 	requirements,
 	prefixMode = false,
+	forceVirtual = false,
 }: {
 	pullRequestNumber: number;
 	labels: string[];
 	requirements: Requirements;
 	prefixMode?: boolean;
+	forceVirtual?: boolean;
 }): Promise<{
 	status: number | null;
 	stdout: string;
 	stderr: string;
 	output: string;
 }> {
-	const integration = process.env.TEST_MODE === "integration";
+	const integration = process.env.TEST_MODE === "integration" && !forceVirtual;
 	const enterprisePlatform = process.env.TEST_GITHUB_PLATFORM;
 	const enterpriseServer = enterprisePlatform === "enterprise-server";
 	console.log(`Running in ${integration ? "integration" : "virtual"} mode`);
