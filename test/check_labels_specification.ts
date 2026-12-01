@@ -1003,7 +1003,7 @@ const matchedLabelsPrefixExample = executableExample({
 			},
 		},
 		{
-			values: [oneReleasePrefixCriterion, "documentation, bug", "Failure"],
+			values: [oneReleasePrefixCriterion, "major, minor, patch", "Failure"],
 			expected: {
 				stdout: "Checking GitHub labels ...\n",
 				stderr:
