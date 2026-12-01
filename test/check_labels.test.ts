@@ -66,6 +66,26 @@ test("output assertion rejects duplicate label-check assignments", () => {
 	);
 });
 
+test("output assertion parses multiline label-check assignments", () => {
+	assert.doesNotThrow(() =>
+		assertOutput(
+			// biome-ignore lint/security/noSecrets: Synthetic output data for the parser test.
+			"label_check<<EOF\nsuccess\nlabel_check=failure\nEOF\nmatched_labels=[]\n",
+			"label_check=success\nlabel_check=failure",
+		),
+	);
+});
+
+test("output assertion rejects conflicting multiline label-check assignments", () => {
+	assert.throws(() =>
+		assertOutput(
+			// biome-ignore lint/security/noSecrets: Synthetic output data for the parser test.
+			"label_check=success\nmatched_labels=[]\nlabel_check<<EOF\nfailure\nEOF\n",
+			"label_check=success",
+		),
+	);
+});
+
 test("published label-checker specification is up to date", async () => {
 	const publishedMarkdown = await readFile(
 		new URL("../spec/label-checker.md", import.meta.url),
@@ -138,16 +158,52 @@ function assertOutput(
 	expectedLabelCheck: string,
 	expectedMatchedLabels?: string[],
 ): void {
-	const labelCheckAssignments = output
-		.split("\n")
-		.filter((line) => line.startsWith("label_check="));
-	assert.deepEqual(labelCheckAssignments, [expectedLabelCheck]);
+	const expectedValue = expectedLabelCheck.slice("label_check=".length);
+	assert.deepEqual(parseLabelCheckAssignments(output), [expectedValue]);
 	if (expectedMatchedLabels !== undefined) {
 		assert.equal(
 			output,
 			`${expectedLabelCheck}\nmatched_labels=${JSON.stringify(expectedMatchedLabels)}\n`,
 		);
 	}
+}
+
+function parseLabelCheckAssignments(output: string): string[] {
+	const lines = output.split(/\r?\n/);
+	const assignments: string[] = [];
+	for (let index = 0; index < lines.length; index += 1) {
+		const line = lines[index];
+		const singleLineAssignment = /^label_check=(.*)$/.exec(line);
+		if (singleLineAssignment !== null) {
+			assignments.push(singleLineAssignment[1]);
+			continue;
+		}
+
+		const multilineAssignment = /^label_check<<(.+)$/.exec(line);
+		if (multilineAssignment === null) continue;
+
+		const parsedAssignment = parseMultilineAssignment(
+			lines,
+			index + 1,
+			multilineAssignment[1],
+		);
+		assignments.push(parsedAssignment.value);
+		index = parsedAssignment.endIndex;
+	}
+	return assignments;
+}
+
+function parseMultilineAssignment(
+	lines: string[],
+	startIndex: number,
+	delimiter: string,
+): { value: string; endIndex: number } {
+	const endIndex = lines.indexOf(delimiter, startIndex);
+	assert.notEqual(endIndex, -1, "Expected a terminating label_check delimiter");
+	return {
+		value: lines.slice(startIndex, endIndex).join("\n"),
+		endIndex,
+	};
 }
 
 function parseExpectedMatchedLabels(value: string): string[] {
