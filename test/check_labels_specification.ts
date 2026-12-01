@@ -964,6 +964,7 @@ const oneReleasePrefixCriterion = criterion(
 const matchedLabelsPrefixExample = executableExample({
 	prefixMode: true,
 	includeMatchedLabels: true,
+	caption: "Prefix matches",
 	headings: ["Criterion", "Labels on the pull request", "Outcome"],
 	rows: [
 		{
@@ -1000,6 +1001,7 @@ const matchedLabelsRules: Rule[] = [
 				id: "matched_labels_exact_criteria",
 				...executableExample({
 					includeMatchedLabels: true,
+					caption: "Exact matches",
 					headings: ["Criterion", "Labels on the pull request", "Outcome"],
 					rows: [
 						{
