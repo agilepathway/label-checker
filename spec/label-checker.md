@@ -206,6 +206,8 @@ Prefix matches
 |---|---|---|---|
 | Exactly one label starting with release: is present. | release:minor | Success | release:minor |
 | Exactly one label starting with release: is present. | release:minor, release:patch | Failure | release:minor, release:patch |
+| Exactly one label starting with release: is present. | documentation, release:minor | Success | release:minor |
+| Exactly one label starting with release: is present. | documentation, bug | Failure |  |
 
 ### Example
 
