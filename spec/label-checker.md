@@ -191,12 +191,12 @@ Exact matches
 
 | Criterion | Labels on the pull request | Outcome | Matched labels |
 |---|---|---|---|
-| Exactly one of release:major, release:minor, release:patch is present. | release:minor | Success | release:minor |
-| Exactly one of release:major, release:minor, release:patch is present. | release:minor, release:patch | Failure | release:minor, release:patch |
-| Exactly one of release:major, release:minor, release:patch is present. | release:minor, some-other-label | Success | release:minor |
-| None of release:major, release:minor, release:patch are present. | (none) | Success |  |
-| None of release:major, release:minor, release:patch are present. | release:minor | Failure | release:minor |
-| All of release:major, release:minor, release:patch are present. | release:major, release:minor | Failure | release:major, release:minor |
+| Exactly one of type:fix is present. | type:fix | Success | type:fix |
+| Exactly one of type:fix, type:feature is present. | type:fix, type:feature | Failure | type:fix, type:feature |
+| Exactly one of type:documentation is present. | type:fix, type:feature, type:documentation | Success | type:documentation |
+| None of type:fix are present. | (none) | Success |  |
+| None of type:fix, type:feature, type:documentation are present. | type:fix | Failure | type:fix |
+| All of type:fix, type:feature, type:documentation are present. | type:fix, type:feature | Failure | type:fix, type:feature |
 
 ### Example
 
@@ -204,10 +204,10 @@ Prefix matches
 
 | Criterion | Labels on the pull request | Outcome | Matched labels |
 |---|---|---|---|
-| Exactly one label starting with release: is present. | release:minor | Success | release:minor |
-| Exactly one label starting with release: is present. | release:minor, release:patch | Failure | release:minor, release:patch |
-| Exactly one label starting with release: is present. | documentation, release:minor | Success | release:minor |
-| Exactly one label starting with release: is present. | major, minor, patch | Failure |  |
+| Exactly one label starting with type: is present. | type:fix | Success | type:fix |
+| Exactly one label starting with type: is present. | type:fix, type:feature | Failure | type:fix, type:feature |
+| Exactly one label starting with type: is present. | documentation, type:feature | Success | type:feature |
+| Exactly one label starting with type: is present. | major, minor, patch | Failure |  |
 
 ### Example
 
@@ -216,7 +216,7 @@ Multiple checks combined
 | Criterion 1 | Criterion 2 | Labels on the pull request | Criterion 1 outcome | Criterion 2 outcome | Overall outcome | Matched labels |
 |---|---|---|---|---|---|---|
 | Exactly one of patch is present. | At least one of minor is present. | major, minor, patch | Success | Success | Success | minor, patch |
-| Exactly one of release:major, release:minor, release:patch is present. | At least one of area:documentation, area:testing is present. | release:minor, area:documentation | Success | Success | Success | release:minor, area:documentation |
-| Exactly one of release:major, release:minor, release:patch is present. | None of release:major, release:minor, release:patch are present. | release:minor | Success | Failure | Failure | release:minor |
+| Exactly one of major, minor, patch is present. | At least one of documentation, testing is present. | minor, documentation | Success | Success | Success | documentation, minor |
+| Exactly one of type:fix, type:feature, type:documentation is present. | None of type:fix, type:feature, type:documentation are present. | type:fix | Success | Failure | Failure | type:fix |
 
 ---
