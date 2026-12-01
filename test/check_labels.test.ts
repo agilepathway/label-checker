@@ -66,6 +66,18 @@ test("output assertion rejects duplicate label-check assignments", () => {
 	);
 });
 
+test("exact-match criteria exclude labels that only share a prefix", async () => {
+	const result = await runLabelCheck({
+		pullRequestNumber: 123,
+		labels: ["release:minor-extra"],
+		requirements: { one: "release:minor" },
+		forceVirtual: true,
+	});
+
+	assert.equal(result.status, 1);
+	assert.equal(result.output, "label_check=failure\nmatched_labels=[]\n");
+});
+
 test("published label-checker specification is up to date", async () => {
 	const publishedMarkdown = await readFile(
 		new URL("../spec/label-checker.md", import.meta.url),
