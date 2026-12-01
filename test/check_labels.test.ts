@@ -57,6 +57,15 @@ test("criterion interpreter preserves parameter order", () => {
 	});
 });
 
+test("output assertion rejects duplicate label-check assignments", () => {
+	assert.throws(() =>
+		assertOutput(
+			"label_check=success\nmatched_labels=[]\nlabel_check=failure\n",
+			"label_check=success",
+		),
+	);
+});
+
 test("published label-checker specification is up to date", async () => {
 	const publishedMarkdown = await readFile(
 		new URL("../spec/label-checker.md", import.meta.url),
@@ -129,7 +138,10 @@ function assertOutput(
 	expectedLabelCheck: string,
 	expectedMatchedLabels?: string[],
 ): void {
-	assert.ok(output.startsWith(`${expectedLabelCheck}\n`));
+	const labelCheckAssignments = output
+		.split("\n")
+		.filter((line) => line.startsWith("label_check="));
+	assert.deepEqual(labelCheckAssignments, [expectedLabelCheck]);
 	if (expectedMatchedLabels !== undefined) {
 		assert.equal(
 			output,
