@@ -195,7 +195,7 @@ Exact matches
 | Exactly one of type:fix, type:feature is present. | type:fix, type:feature | Failure | type:fix, type:feature |
 | Exactly one of type:documentation is present. | type:fix, type:feature, type:documentation | Success | type:documentation |
 | None of type:fix are present. | (none) | Success |  |
-| None of type:fix are present. | type:fix | Failure | type:fix |
+| None of type:fix, type:feature, type:documentation are present. | type:fix | Failure | type:fix |
 | All of type:fix, type:feature, type:documentation are present. | type:fix, type:feature | Failure | type:fix, type:feature |
 
 ### Example

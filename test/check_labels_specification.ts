@@ -943,6 +943,12 @@ const noTypeFixCriterion = criterion(
 	"None of",
 );
 
+const noTypeCriterion = criterion(
+	"{operator} {required} are present.",
+	{ required: "type:fix, type:feature, type:documentation" },
+	"None of",
+);
+
 const allTypeCriterion = criterion(
 	"{operator} {required} are present.",
 	{ required: "type:fix, type:feature, type:documentation" },
@@ -1092,11 +1098,11 @@ const matchedLabelsRules: Rule[] = [
 						},
 						{
 							pullRequestNumber: 5,
-							values: [noTypeFixCriterion, "type:fix", "Failure"],
+							values: [noTypeCriterion, "type:fix", "Failure"],
 							expected: {
 								stdout: "Checking GitHub labels ...\n",
 								stderr:
-									"::error:: Label check failed: required none of 'type:fix', but found 1: 'type:fix'\n",
+									"::error:: Label check failed: required none of 'type:fix', 'type:feature', 'type:documentation', but found 1: 'type:fix'\n",
 								matchedLabels: ["type:fix"],
 							},
 						},
