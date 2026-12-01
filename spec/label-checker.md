@@ -187,6 +187,8 @@ Upon completion of a label check run on a pull request, the label checker provid
 
 ### Example
 
+Exact matches
+
 | Criterion | Labels on the pull request | Outcome | Matched labels |
 |---|---|---|---|
 | Exactly one of release:major, release:minor, release:patch is present. | release:minor | Success | release:minor |
@@ -197,6 +199,8 @@ Upon completion of a label check run on a pull request, the label checker provid
 | All of release:major, release:minor, release:patch are present. | release:major, release:minor | Failure | release:major, release:minor |
 
 ### Example
+
+Prefix matches
 
 | Criterion | Labels on the pull request | Outcome | Matched labels |
 |---|---|---|---|
