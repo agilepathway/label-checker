@@ -198,8 +198,8 @@ as in the above example.
 ## Action outputs
 
 The `matched_labels` output is a JSON array containing the pull-request labels that match any configured
-criterion. Labels appear once, in the order they appear on the pull request. Matching uses the configured
-exact-label or prefix mode, and the output is available whether the checks pass or fail.
+criterion. Each matching label appears once. Matching uses the configured exact-label or prefix mode, and
+the output is available whether the checks pass or fail.
 
 Use GitHub Actions' `fromJSON(...)` function to consume the array:
 
