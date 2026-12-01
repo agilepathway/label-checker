@@ -989,6 +989,28 @@ const matchedLabelsPrefixExample = executableExample({
 				matchedLabels: ["release:minor", "release:patch"],
 			},
 		},
+		{
+			values: [
+				oneReleasePrefixCriterion,
+				"documentation, release:minor",
+				"Success",
+			],
+			expected: {
+				stdout:
+					"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'release:', and found 1: 'release:minor'\n",
+				stderr: "",
+				matchedLabels: ["release:minor"],
+			},
+		},
+		{
+			values: [oneReleasePrefixCriterion, "documentation, bug", "Failure"],
+			expected: {
+				stdout: "Checking GitHub labels ...\n",
+				stderr:
+					"::error:: Label check failed: required 1 prefixed with 'release:', but found 0.\n",
+				matchedLabels: [],
+			},
+		},
 	],
 });
 
