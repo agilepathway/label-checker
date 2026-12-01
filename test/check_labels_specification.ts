@@ -926,7 +926,7 @@ const typeFixCriterion = criterion(
 );
 
 const typeFixAndFeatureCriterion = criterion(
-	"{operator} {required} are present.",
+	"{operator} {required} is present.",
 	{ required: "type:fix, type:feature" },
 	"Exactly one of",
 );
@@ -1162,14 +1162,22 @@ const matchedLabelsRules: Rule[] = [
 								stdout:
 									"Checking GitHub labels ...\nLabel check successful: required 1 of 'major', 'minor', 'patch', and found 1: 'minor'\nLabel check successful: required any of 'documentation', 'testing', and found 1: 'documentation'\n",
 								stderr: "",
-								matchedLabels: ["minor", "documentation"],
+								matchedLabels: ["documentation", "minor"],
 							},
 						},
 						{
 							pullRequestNumber: 5,
 							values: [
-								typeFixCriterion,
-								noTypeFixCriterion,
+								criterion(
+									"{operator} {required} is present.",
+									{ required: "type:fix, type:feature, type:documentation" },
+									"Exactly one of",
+								),
+								criterion(
+									"{operator} {required} are present.",
+									{ required: "type:fix, type:feature, type:documentation" },
+									"None of",
+								),
 								"type:fix",
 								"Success",
 								"Failure",
@@ -1177,9 +1185,9 @@ const matchedLabelsRules: Rule[] = [
 							],
 							expected: {
 								stdout:
-									"Checking GitHub labels ...\nLabel check successful: required 1 of 'type:fix', and found 1: 'type:fix'\n",
+									"Checking GitHub labels ...\nLabel check successful: required 1 of 'type:fix', 'type:feature', 'type:documentation', and found 1: 'type:fix'\n",
 								stderr:
-									"::error:: Label check failed: required none of 'type:fix', but found 1: 'type:fix'\n",
+									"::error:: Label check failed: required none of 'type:fix', 'type:feature', 'type:documentation', but found 1: 'type:fix'\n",
 								matchedLabels: ["type:fix"],
 							},
 						},

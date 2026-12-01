@@ -78,6 +78,23 @@ test("exact-match criteria exclude labels that only share a prefix", async () =>
 	assert.equal(result.output, "label_check=failure\nmatched_labels=[]\n");
 });
 
+test("matched_labels preserves pull request label order", async () => {
+	const result = await runLabelCheck({
+		pullRequestNumber: 123,
+		labels: ["documentation", "minor"],
+		requirements: { one: "minor", any: "documentation" },
+		forceVirtual: true,
+	});
+
+	assert.equal(result.status, 0);
+	const outputLines = result.output.split("\n");
+	assert.equal(outputLines[0], "label_check=success");
+	assert.deepEqual(
+		JSON.parse((outputLines[1] ?? "").slice("matched_labels=".length)),
+		["documentation", "minor"],
+	);
+});
+
 test("published label-checker specification is up to date", async () => {
 	const publishedMarkdown = await readFile(
 		new URL("../spec/label-checker.md", import.meta.url),

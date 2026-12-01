@@ -192,7 +192,7 @@ Exact matches
 | Criterion | Labels on the pull request | Outcome | Matched labels |
 |---|---|---|---|
 | Exactly one of type:fix is present. | type:fix | Success | type:fix |
-| Exactly one of type:fix, type:feature are present. | type:fix, type:feature | Failure | type:fix, type:feature |
+| Exactly one of type:fix, type:feature is present. | type:fix, type:feature | Failure | type:fix, type:feature |
 | Exactly one of type:documentation is present. | type:fix, type:feature, type:documentation | Success | type:documentation |
 | None of type:fix are present. | (none) | Success |  |
 | None of type:fix are present. | type:fix | Failure | type:fix |
@@ -216,7 +216,7 @@ Multiple checks combined
 | Criterion 1 | Criterion 2 | Labels on the pull request | Criterion 1 outcome | Criterion 2 outcome | Overall outcome | Matched labels |
 |---|---|---|---|---|---|---|
 | Exactly one of patch is present. | At least one of minor is present. | major, minor, patch | Success | Success | Success | minor, patch |
-| Exactly one of major, minor, patch is present. | At least one of documentation, testing is present. | minor, documentation | Success | Success | Success | minor, documentation |
-| Exactly one of type:fix is present. | None of type:fix are present. | type:fix | Success | Failure | Failure | type:fix |
+| Exactly one of major, minor, patch is present. | At least one of documentation, testing is present. | minor, documentation | Success | Success | Success | documentation, minor |
+| Exactly one of type:fix, type:feature, type:documentation is present. | None of type:fix, type:feature, type:documentation are present. | type:fix | Success | Failure | Failure | type:fix |
 
 ---
