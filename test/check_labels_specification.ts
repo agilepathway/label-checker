@@ -1006,21 +1006,17 @@ const matchedLabelsPrefixExample = executableExample({
 			},
 		},
 		{
-			pullRequestNumber: 7,
+			pullRequestNumber: 9,
 			values: [
-				criterion(
-					"{operator} label starting with {prefix} is present.",
-					{ prefix: "type:doc" },
-					"Exactly one",
-				),
-				"type:fix, type:feature, type:documentation",
+				oneTypePrefixCriterion,
+				"documentation, type:feature",
 				"Success",
 			],
 			expected: {
 				stdout:
-					"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'type:doc', and found 1: 'type:documentation'\n",
+					"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'type:', and found 1: 'type:feature'\n",
 				stderr: "",
-				matchedLabels: ["type:documentation"],
+				matchedLabels: ["type:feature"],
 			},
 		},
 		{

@@ -206,7 +206,7 @@ Prefix matches
 |---|---|---|---|
 | Exactly one label starting with type: is present. | type:fix | Success | type:fix |
 | Exactly one label starting with type: is present. | type:fix, type:feature | Failure | type:fix, type:feature |
-| Exactly one label starting with type:doc is present. | type:fix, type:feature, type:documentation | Success | type:documentation |
+| Exactly one label starting with type: is present. | documentation, type:feature | Success | type:feature |
 | Exactly one label starting with type: is present. | major, minor, patch | Failure |  |
 
 ### Example
