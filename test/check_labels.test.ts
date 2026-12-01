@@ -134,7 +134,6 @@ async function verifySpecificationRow(
 		labels,
 		requirements,
 		prefixMode,
-		forceVirtual: verifiesMatchedLabels,
 	});
 	const expectedMatchedLabels = verifiesMatchedLabels
 		? parseExpectedMatchedLabels(cellAt(row, "Matched labels"))
@@ -155,9 +154,19 @@ function assertOutput(
 		.filter((line) => line.startsWith("label_check="));
 	assert.deepEqual(labelCheckAssignments, [expectedLabelCheck]);
 	if (expectedMatchedLabels !== undefined) {
-		assert.equal(
-			output,
-			`${expectedLabelCheck}\nmatched_labels=${JSON.stringify(expectedMatchedLabels)}\n`,
+		const outputLines = output.split("\n");
+		assert.equal(outputLines.length, 3);
+		assert.equal(outputLines[2], "");
+		const matchedLabelsLine = outputLines[1] ?? "";
+		assert(matchedLabelsLine.startsWith("matched_labels="));
+		const actualMatchedLabels: unknown = JSON.parse(
+			matchedLabelsLine.slice("matched_labels=".length),
+		);
+		assert(Array.isArray(actualMatchedLabels));
+		assert(actualMatchedLabels.every((label) => typeof label === "string"));
+		assert.deepEqual(
+			[...actualMatchedLabels].sort(),
+			[...expectedMatchedLabels].sort(),
 		);
 	}
 }
