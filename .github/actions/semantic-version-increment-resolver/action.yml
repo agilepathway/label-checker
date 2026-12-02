@@ -1,0 +1,31 @@
+---
+name: Semantic version increment resolver
+description: >-
+  Allows consumers to choose their own increment names rather than requiring
+  the conventional names major, minor and patch. This avoids potential naming
+  collisions with other tools that use those names for their own purposes,
+  such as Dependabot, which automatically applies labels with those exact
+  names to relevant pull requests.
+author: John Boyes
+inputs:
+  major-increment-name:
+    description: Name representing a major increment
+    required: false
+    default: release:major
+  minor-increment-name:
+    description: Name representing a minor increment
+    required: false
+    default: release:minor
+  patch-increment-name:
+    description: Name representing a patch increment
+    required: false
+    default: release:patch
+  increment-name:
+    description: Increment name to resolve
+    required: true
+outputs:
+  increment:
+    description: Resolved semantic version increment (major, minor, or patch)
+runs:
+  using: node24
+  main: src/index.ts
