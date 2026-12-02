@@ -2,12 +2,6 @@ import { appendFileSync } from "node:fs";
 
 type Increment = "major" | "minor" | "patch";
 
-const defaultIncrementNames: Record<Increment, string> = {
-	major: "release:major",
-	minor: "release:minor",
-	patch: "release:patch",
-};
-
 const inputNames: Record<Increment, string> = {
 	major: "major-increment-name",
 	minor: "minor-increment-name",
@@ -39,20 +33,10 @@ function main(): void {
 
 function readIncrementNames(): Record<Increment, string> {
 	return {
-		major: inputValue(inputNames.major, defaultIncrementNames.major),
-		minor: inputValue(inputNames.minor, defaultIncrementNames.minor),
-		patch: inputValue(inputNames.patch, defaultIncrementNames.patch),
+		major: requiredInput(inputNames.major),
+		minor: requiredInput(inputNames.minor),
+		patch: requiredInput(inputNames.patch),
 	};
-}
-
-function inputValue(name: string, defaultValue: string): string {
-	const value = process.env[`INPUT_${name.toUpperCase()}`] ?? defaultValue;
-	if (value.trim().length === 0) {
-		throw new Error(
-			`Input \`${name}\` must not be empty or contain only whitespace.`,
-		);
-	}
-	return value;
 }
 
 function requiredInput(name: string): string {

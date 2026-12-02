@@ -24,12 +24,23 @@ test("resolves default increment names without regard to case", async () => {
 
 test("uses independently overridden increment names", async () => {
 	const result = await runAction({
+		...defaultNames,
 		"INPUT_MAJOR-INCREMENT-NAME": "breaking-change",
 		"INPUT_INCREMENT-NAME": "breaking-change",
 	});
 
 	assert.equal(result.status, 0, result.stderr);
 	assert.equal(result.output, "increment=major\n");
+});
+
+test("requires increment names to be provided through the environment", async () => {
+	const result = await runAction({
+		"INPUT_INCREMENT-NAME": "release:major",
+	});
+
+	assert.equal(result.status, 1);
+	assert.match(result.stderr, /Input `major-increment-name` must not be empty/);
+	assert.equal(result.output, "");
 });
 
 test("rejects empty names, duplicate names, and unknown names", async () => {
