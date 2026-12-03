@@ -112,8 +112,8 @@ jobs:
           none_of: "type:"
           repo_token: ${{ secrets.GITHUB_TOKEN }}
 
-  end_to_end_test_prefix_mode_release_labels:
-    name: end-to-end test prefix mode with release labels
+  end_to_end_test_prefix_one_of_release_labels:
+    name: end-to-end test prefix one_of with release labels
     runs-on: ubuntu-latest
     # Run the workflow using the label checker code in the branch for the current PR
     steps:
@@ -125,11 +125,29 @@ jobs:
           prefix_mode: true
           one_of: "release:"
           repo_token: ${{ secrets.GITHUB_TOKEN }}
+
+  end_to_end_test_prefix_any_of_release_labels:
+    name: end-to-end test prefix any_of with release labels
+    runs-on: ubuntu-latest
+    # Run the workflow using the label checker code in the branch for the current PR
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: ./
         with:
           prefix_mode: true
           any_of: "release:"
           repo_token: ${{ secrets.GITHUB_TOKEN }}
+
+  end_to_end_test_prefix_none_of_release_labels:
+    name: end-to-end test prefix none_of with release labels
+    runs-on: ubuntu-latest
+    # Run the workflow using the label checker code in the branch for the current PR
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: prefix_none_of
         uses: ./
         with:
