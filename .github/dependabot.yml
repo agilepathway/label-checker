@@ -11,6 +11,6 @@ updates:
       interval: "daily"
     labels:
       - "dependencies"
-      - "patch"
+      - "release:patch"
     reviewers:
       - "johnboyes"
