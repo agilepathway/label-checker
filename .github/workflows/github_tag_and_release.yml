@@ -14,6 +14,7 @@ jobs:
     if: github.event.pull_request.merged
     permissions:
       contents: write
+      pull-requests: read
     name: Tag semantic version
     runs-on: ubuntu-22.04
     steps:
@@ -21,11 +22,24 @@ jobs:
         name: Checkout
         uses: actions/checkout@v4
       -
+        name: Check release label
+        id: check-release-label
+        uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
+        with:
+          one_of: release:major,release:minor,release:patch
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+      -
+        name: Resolve version increment
+        id: resolve-increment
+        uses: ./.github/actions/semantic-version-increment-resolver
+        with:
+          increment-name: ${{ fromJSON(steps.check-release-label.outputs.matched_labels)[0] }}
+      -
         name: Calculate version
         id: calculate-version
         uses: ./.github/actions/semantic-version-calculator
         with:
-          increment: patch
+          increment: ${{ steps.resolve-increment.outputs.increment }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       -
