@@ -1,6 +1,9 @@
 ---
 name: Release
 
+env:
+  RELEASE_LABELS: release:major,release:minor,release:patch
+
 on:  # yamllint disable-line rule:truthy
   pull_request:
     types:
@@ -28,7 +31,7 @@ jobs:
         name: Validate release label
         uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
         with:
-          one_of: release:major,release:minor,release:patch
+          one_of: ${{ env.RELEASE_LABELS }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
 
   tag:
@@ -47,7 +50,7 @@ jobs:
         id: check-release-label
         uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
         with:
-          one_of: release:major,release:minor,release:patch
+          one_of: ${{ env.RELEASE_LABELS }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
       -
         name: Resolve version increment

@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: ./
         with:
-          one_of: major,minor,patch
+          one_of: release:major,release:minor,release:patch
           repo_token: ${{ secrets.GITHUB_TOKEN }}
 
   end_to_end_test_none_of:
@@ -51,7 +51,7 @@ jobs:
           persist-credentials: false
       - uses: ./
         with:
-          any_of: major,minor,patch
+          any_of: release:major,release:minor,release:patch
           repo_token: ${{ secrets.GITHUB_TOKEN }}
 
   end_to_end_test_multiple_checks:
@@ -64,9 +64,9 @@ jobs:
           persist-credentials: false
       - uses: ./
         with:
-          one_of: major,minor,patch
+          one_of: release:major,release:minor,release:patch
           none_of: missing
-          any_of: major,minor,patch
+          any_of: release:major,release:minor,release:patch
           repo_token: ${{ secrets.GITHUB_TOKEN }}
 
   end_to_end_test_allow_failure:
@@ -80,7 +80,7 @@ jobs:
       - id: success_scenario
         uses: ./
         with:
-          one_of: major,minor,patch
+          one_of: release:major,release:minor,release:patch
           allow_failure: true
           repo_token: ${{ secrets.GITHUB_TOKEN }}
       - id: failure_scenario
