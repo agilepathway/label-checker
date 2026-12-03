@@ -1,7 +1,17 @@
 ---
 name: Release
 
+env:
+  RELEASE_LABELS: release:major,release:minor,release:patch
+
 on:  # yamllint disable-line rule:truthy
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+      - unlabeled
   pull_request_target:
     types:
       - closed
@@ -10,10 +20,25 @@ on:  # yamllint disable-line rule:truthy
 
 jobs:
 
+  check_release_label:
+    if: github.event_name == 'pull_request'
+    permissions:
+      pull-requests: read
+    name: Check release label
+    runs-on: ubuntu-22.04
+    steps:
+      -
+        name: Validate release label
+        uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
+        with:
+          one_of: ${{ env.RELEASE_LABELS }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+
   tag:
-    if: github.event.pull_request.merged
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
     permissions:
       contents: write
+      pull-requests: read
     name: Tag semantic version
     runs-on: ubuntu-22.04
     steps:
@@ -21,11 +46,24 @@ jobs:
         name: Checkout
         uses: actions/checkout@v4
       -
+        name: Check release label
+        id: check-release-label
+        uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
+        with:
+          one_of: ${{ env.RELEASE_LABELS }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+      -
+        name: Resolve version increment
+        id: resolve-increment
+        uses: ./.github/actions/semantic-version-increment-resolver
+        with:
+          increment-name: ${{ fromJSON(steps.check-release-label.outputs.matched_labels)[0] }}
+      -
         name: Calculate version
         id: calculate-version
         uses: ./.github/actions/semantic-version-calculator
         with:
-          increment: patch
+          increment: ${{ steps.resolve-increment.outputs.increment }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       -
@@ -39,6 +77,7 @@ jobs:
 
   release:
     needs: tag
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
     permissions:
       contents: write
     name: Create GitHub Release
