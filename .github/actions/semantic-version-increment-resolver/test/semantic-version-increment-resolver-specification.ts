@@ -9,30 +9,6 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 		"The three specified increment names must be distinct, regardless of case.",
 	examples: [
 		{
-			id: "case-insensitive-duplicate-names",
-			content: [
-				{
-					type: "text",
-					text: "Names that differ only by case are considered identical.",
-				},
-				{
-					type: "table",
-					table: table({
-						headings: [
-							"major-increment-name",
-							"minor-increment-name",
-							"patch-increment-name",
-							"Valid?",
-						],
-						rows: [
-							["release:major", "Release:Major", "release:patch", "No"],
-							["release:major", "release:minor", "PATCH", "Yes"],
-						],
-					}),
-				},
-			],
-		},
-		{
 			id: "distinct-increment-names",
 			content: [
 				{
@@ -53,6 +29,30 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 							["breaking-change", "new-feature", "bug-fix", "Yes"],
 							["breaking-change", "new-feature", "new-feature", "No"],
 							["same-name", "same-name", "same-name", "No"],
+						],
+					}),
+				},
+			],
+		},
+		{
+			id: "case-insensitive-duplicate-names",
+			content: [
+				{
+					type: "text",
+					text: "Names that differ only by case are considered identical.",
+				},
+				{
+					type: "table",
+					table: table({
+						headings: [
+							"major-increment-name",
+							"minor-increment-name",
+							"patch-increment-name",
+							"Valid?",
+						],
+						rows: [
+							["release:major", "Release:Major", "release:patch", "No"],
+							["release:major", "release:minor", "PATCH", "Yes"],
 						],
 					}),
 				},

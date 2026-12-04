@@ -14,15 +14,6 @@ The three specified increment names must be distinct, regardless of case.
 
 ### Example
 
-Names that differ only by case are considered identical.
-
-| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
-|---|---|---|---|
-| release:major | Release:Major | release:patch | No |
-| release:major | release:minor | PATCH | Yes |
-
-### Example
-
 | major-increment-name | minor-increment-name | patch-increment-name | Valid? |
 |---|---|---|---|
 | release:major | release:minor | release:patch | Yes |
@@ -33,5 +24,14 @@ Names that differ only by case are considered identical.
 | breaking-change | new-feature | bug-fix | Yes |
 | breaking-change | new-feature | new-feature | No |
 | same-name | same-name | same-name | No |
+
+### Example
+
+Names that differ only by case are considered identical.
+
+| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
+|---|---|---|---|
+| release:major | Release:Major | release:patch | No |
+| release:major | release:minor | PATCH | Yes |
 
 ---
