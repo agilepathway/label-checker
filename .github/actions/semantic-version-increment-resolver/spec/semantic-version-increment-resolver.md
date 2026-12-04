@@ -4,7 +4,7 @@
 
 ## Overview
 
-The resolver allows consumers to configure their own names for semantic version increments, resolving them to consistent increment names expected by subsequent stages of the release workflow.
+The resolver allows consumers to configure their own names for semantic version increments, resolving them to consistent increment names (`major`, `minor`, `patch`) expected by subsequent stages of the release workflow.
 
 The resolver provides default input increment names `release:major`, `release:minor` and `release:patch` to avoid potential naming collisions with other tools, such as Dependabot, which automatically applies labels named `major`, `minor` and `patch` to relevant pull requests.
 
