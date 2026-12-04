@@ -5,6 +5,39 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { renderSpecification } from "../../../../shared/specification-by-example/src/markdown-renderer.ts";
+import type {
+	Example,
+	Table,
+} from "../../../../shared/specification-by-example/src/specification-by-example.ts";
+import {
+	cellAt,
+	soleTable,
+} from "../../../../shared/specification-by-example/src/specification-by-example.ts";
+import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
+import { semanticVersionIncrementResolverSpecification } from "./semantic-version-increment-resolver-specification.ts";
+
+registerSpecificationTests(
+	semanticVersionIncrementResolverSpecification,
+	runResolverExample,
+);
+
+test("published semantic-version increment resolver specification is up to date", async () => {
+	const publishedMarkdown = await readFile(
+		new URL("../spec/semantic-version-increment-resolver.md", import.meta.url),
+		"utf8",
+	);
+	const expectedMarkdown = renderSpecification(
+		semanticVersionIncrementResolverSpecification,
+	);
+
+	assert.equal(
+		publishedMarkdown,
+		expectedMarkdown,
+		"Published semantic-version-increment-resolver.md is stale. Regenerate it with:\n" +
+			"node .github/actions/semantic-version-increment-resolver/test/publish-semantic-version-increment-resolver-spec.ts",
+	);
+});
 
 const defaultNames = {
 	"INPUT_MAJOR-INCREMENT-NAME": "release:major",
@@ -43,19 +76,7 @@ test("requires increment names to be provided through the environment", async ()
 	assert.equal(result.output, "");
 });
 
-test("rejects empty names, duplicate names, and unknown names", async () => {
-	const emptyName = await runAction({
-		...defaultNames,
-		"INPUT_MINOR-INCREMENT-NAME": " \t",
-		"INPUT_INCREMENT-NAME": "release:major",
-	});
-	assert.equal(emptyName.status, 1);
-	assert.match(
-		emptyName.stderr,
-		/Input `minor-increment-name` must not be empty/,
-	);
-	assert.equal(emptyName.output, "");
-
+test("rejects duplicate names and unknown names", async () => {
 	const duplicateNames = await runAction({
 		...defaultNames,
 		"INPUT_MAJOR-INCREMENT-NAME": "Release:Major",
@@ -78,6 +99,38 @@ test("rejects empty names, duplicate names, and unknown names", async () => {
 	assert.match(unknownName.stderr, /change one or more of the inputs/);
 	assert.equal(unknownName.output, "");
 });
+
+async function runResolverExample(example: Example): Promise<void> {
+	switch (example.id) {
+		case "rejects-empty-increment-names":
+			await testEmptyIncrementNames(soleTable(example));
+			return;
+		default:
+			throw new Error(
+				`Unexpected semantic-version resolver example: ${example.id}`,
+			);
+	}
+}
+
+async function testEmptyIncrementNames(table: Table): Promise<void> {
+	for (const row of table.rows) {
+		const inputName = cellAt(row, "input-name");
+		for (const value of ["", " \t"]) {
+			const result = await runAction({
+				...defaultNames,
+				"INPUT_INCREMENT-NAME": "release:major",
+				[`INPUT_${inputName.toUpperCase()}`]: value,
+			});
+
+			assert.equal(result.status, 1);
+			assert.equal(
+				result.stderr,
+				`Input \`${inputName}\` must not be empty or contain only whitespace.\n`,
+			);
+			assert.equal(result.output, "");
+		}
+	}
+}
 
 async function runAction(inputs: Record<string, string>): Promise<{
 	status: number | null;
