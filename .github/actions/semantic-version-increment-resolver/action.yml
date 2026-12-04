@@ -1,11 +1,12 @@
 ---
 name: Semantic version increment resolver
 description: >-
-  Allows consumers to choose their own increment names rather than requiring
-  the conventional names major, minor and patch. This avoids potential naming
-  collisions with other tools that use those names for their own purposes,
-  such as Dependabot, which automatically applies labels with those exact
-  names to relevant pull requests.
+  Resolves consumer-configured increment names to the corresponding semantic
+  version increments (major, minor or patch) expected by subsequent stages of
+  the release workflow. The default input increment names are release:major,
+  release:minor and release:patch, avoiding potential naming collisions with
+  other tools, such as Dependabot, which automatically applies labels named
+  major, minor and patch to relevant pull requests.
 author: John Boyes
 inputs:
   major-increment-name:
