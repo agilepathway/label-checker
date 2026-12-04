@@ -104,14 +104,15 @@ test("rejects empty and unknown names", async () => {
 async function runResolverExample(example: Example): Promise<void> {
 	switch (example.id) {
 		case "case-insensitive-duplicate-names":
-			await testCaseInsensitiveDuplicateNames(soleTable(example));
+		case "distinct-increment-names":
+			await testDistinctIncrementNames(soleTable(example));
 			return;
 		default:
 			throw new Error(`Unexpected semantic-version example: ${example.id}`);
 	}
 }
 
-async function testCaseInsensitiveDuplicateNames(table: Table): Promise<void> {
+async function testDistinctIncrementNames(table: Table): Promise<void> {
 	for (const row of table.rows) {
 		const majorName = cellAt(row, "major-increment-name");
 		const minorName = cellAt(row, "minor-increment-name");

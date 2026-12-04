@@ -21,4 +21,17 @@ Names that differ only by case are considered identical.
 | release:major | Release:Major | release:patch | No |
 | release:major | release:minor | PATCH | Yes |
 
+### Example
+
+| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
+|---|---|---|---|
+| release:major | release:minor | release:patch | Yes |
+| release:major | release:major | release:patch | No |
+| major-version | minor-version | patch-version | Yes |
+| major-version | major-version | patch-version | No |
+| major | minor | patch | Yes |
+| breaking-change | new-feature | bug-fix | Yes |
+| breaking-change | new-feature | new-feature | No |
+| same-name | same-name | same-name | No |
+
 ---
