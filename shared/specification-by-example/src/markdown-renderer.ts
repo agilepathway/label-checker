@@ -60,6 +60,9 @@ export function renderSpecification(specification: Specification): string {
 	return [
 		`# ${specification.title}`,
 		"---",
+		...(specification.overview === undefined
+			? []
+			: ["## Overview", expandText(specification.overview)]),
 		specification.rules.map(renderRule).join("\n\n---\n\n"),
 		"---",
 	].join("\n\n");
