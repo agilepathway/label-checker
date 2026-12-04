@@ -15,6 +15,7 @@
     "test:semantic-version-tagger": "node --test .github/actions/semantic-version-tagger/test/*.test.ts",
     "test:semantic-version-calculator": "node --test .github/actions/semantic-version-calculator/test/*.test.ts",
     "test:semantic-version-increment-resolver": "node --test .github/actions/semantic-version-increment-resolver/test/*.test.ts",
+    "publish:semantic-version-increment-resolver-spec": "node .github/actions/semantic-version-increment-resolver/test/publish-semantic-version-increment-resolver-spec.ts",
     "test:integration": "INPUT_REPO_TOKEN=\"${GITHUB_TOKEN:-${GH_TOKEN:?GITHUB_TOKEN or GH_TOKEN must be set}}\" TEST_MODE=integration node --test test/check_labels.test.ts",
     "typecheck": "tsc --noEmit"
   },

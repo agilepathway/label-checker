@@ -6,11 +6,46 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { renderSpecification } from "../../../../shared/specification-by-example/src/markdown-renderer.ts";
+import type {
+	Example,
+	Table,
+} from "../../../../shared/specification-by-example/src/specification-by-example.ts";
+import {
+	cellAt,
+	soleTable,
+} from "../../../../shared/specification-by-example/src/specification-by-example.ts";
+import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
+
+import { semanticVersionIncrementResolverSpecification } from "./semantic-version-increment-resolver-specification.ts";
+
 const defaultNames = {
 	"INPUT_MAJOR-INCREMENT-NAME": "release:major",
 	"INPUT_MINOR-INCREMENT-NAME": "release:minor",
 	"INPUT_PATCH-INCREMENT-NAME": "release:patch",
 };
+
+registerSpecificationTests(
+	semanticVersionIncrementResolverSpecification,
+	runResolverExample,
+);
+
+test("published semantic-version increment resolver specification is up to date", async () => {
+	const publishedMarkdown = await readFile(
+		new URL("../spec/semantic-version-increment-resolver.md", import.meta.url),
+		"utf8",
+	);
+	const expectedMarkdown = renderSpecification(
+		semanticVersionIncrementResolverSpecification,
+	);
+
+	assert.equal(
+		publishedMarkdown,
+		expectedMarkdown,
+		"Published semantic-version-increment-resolver.md is stale. Regenerate it with:\n" +
+			"node .github/actions/semantic-version-increment-resolver/test/publish-semantic-version-increment-resolver-spec.ts",
+	);
+});
 
 test("resolves default increment names without regard to case", async () => {
 	const result = await runAction({
@@ -43,7 +78,7 @@ test("requires increment names to be provided through the environment", async ()
 	assert.equal(result.output, "");
 });
 
-test("rejects empty names, duplicate names, and unknown names", async () => {
+test("rejects empty and unknown names", async () => {
 	const emptyName = await runAction({
 		...defaultNames,
 		"INPUT_MINOR-INCREMENT-NAME": " \t",
@@ -56,19 +91,6 @@ test("rejects empty names, duplicate names, and unknown names", async () => {
 	);
 	assert.equal(emptyName.output, "");
 
-	const duplicateNames = await runAction({
-		...defaultNames,
-		"INPUT_MAJOR-INCREMENT-NAME": "Release:Major",
-		"INPUT_MINOR-INCREMENT-NAME": "release:major",
-		"INPUT_INCREMENT-NAME": "Release:Major",
-	});
-	assert.equal(duplicateNames.status, 1);
-	assert.match(
-		duplicateNames.stderr,
-		/The specified increment names must be distinct/,
-	);
-	assert.equal(duplicateNames.output, "");
-
 	const unknownName = await runAction({
 		...defaultNames,
 		"INPUT_INCREMENT-NAME": "hotfix",
@@ -78,6 +100,45 @@ test("rejects empty names, duplicate names, and unknown names", async () => {
 	assert.match(unknownName.stderr, /change one or more of the inputs/);
 	assert.equal(unknownName.output, "");
 });
+
+async function runResolverExample(example: Example): Promise<void> {
+	switch (example.id) {
+		case "case-insensitive-duplicate-names":
+			await testCaseInsensitiveDuplicateNames(soleTable(example));
+			return;
+		default:
+			throw new Error(`Unexpected semantic-version example: ${example.id}`);
+	}
+}
+
+async function testCaseInsensitiveDuplicateNames(table: Table): Promise<void> {
+	for (const row of table.rows) {
+		const majorName = cellAt(row, "`major-increment-name`").replaceAll("`", "");
+		const minorName = cellAt(row, "`minor-increment-name`").replaceAll("`", "");
+		const patchName = cellAt(row, "`patch-increment-name`").replaceAll("`", "");
+		const valid = cellAt(row, "Valid?");
+		const result = await runAction({
+			"INPUT_MAJOR-INCREMENT-NAME": majorName,
+			"INPUT_MINOR-INCREMENT-NAME": minorName,
+			"INPUT_PATCH-INCREMENT-NAME": patchName,
+			"INPUT_INCREMENT-NAME": patchName,
+		});
+
+		if (valid === "Yes") {
+			assert.equal(result.status, 0, result.stderr);
+			assert.equal(result.output, "increment=patch\n");
+			continue;
+		}
+
+		assert.equal(valid, "No");
+		assert.equal(result.status, 1);
+		assert.match(
+			result.stderr,
+			/The specified increment names must be distinct/,
+		);
+		assert.equal(result.output, "");
+	}
+}
 
 async function runAction(inputs: Record<string, string>): Promise<{
 	status: number | null;
