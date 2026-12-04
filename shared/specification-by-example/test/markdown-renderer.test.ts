@@ -51,6 +51,50 @@ test("renderSpecification expands parameterised text", () => {
 	);
 });
 
+test("renderSpecification includes an overview before the rules", () => {
+	const specification: Specification = {
+		title: "A specification",
+		overview: {
+			template: "The {kind} resolver.",
+			parameters: { kind: "semantic version" },
+		},
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					{
+						id: "overview",
+						content: [{ type: "text", text: "An example." }],
+					},
+				],
+			},
+		],
+	};
+
+	assert.equal(
+		renderSpecification(specification),
+		[
+			"# A specification",
+			"",
+			"---",
+			"",
+			"## Overview",
+			"",
+			"The semantic version resolver.",
+			"",
+			"## Rule",
+			"",
+			"The rule.",
+			"",
+			"### Example",
+			"",
+			"An example.",
+			"",
+			"---",
+		].join("\n"),
+	);
+});
+
 test("renderSpecification preserves ordered content, tables, rules, and examples", () => {
 	const specification: Specification = {
 		title: "A specification",

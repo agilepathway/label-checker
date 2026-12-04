@@ -60,6 +60,7 @@ export type Rule = {
 
 export type Specification = {
 	title: string;
+	overview?: Text;
 	rules: Rule[];
 };
 

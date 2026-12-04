@@ -37,5 +37,7 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 
 export const semanticVersionIncrementResolverSpecification: Specification = {
 	title: "Semantic version increment resolver",
+	overview:
+		"The resolver allows consumers to configure their own names for semantic version increments, resolving them to consistent increment names expected by subsequent stages of the release workflow.\n\nThe resolver provides default input increment names `release:major`, `release:minor` and `release:patch` to avoid potential naming collisions with other tools, such as Dependabot, which automatically applies labels named `major`, `minor` and `patch` to relevant pull requests.",
 	rules: [caseInsensitiveDuplicateNamesRule],
 };
