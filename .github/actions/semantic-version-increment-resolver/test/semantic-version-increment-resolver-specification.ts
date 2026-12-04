@@ -19,14 +19,14 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 					type: "table",
 					table: table({
 						headings: [
-							"`major-increment-name`",
-							"`minor-increment-name`",
-							"`patch-increment-name`",
+							"major-increment-name",
+							"minor-increment-name",
+							"patch-increment-name",
 							"Valid?",
 						],
 						rows: [
-							["`release:major`", "`Release:Major`", "`release:patch`", "No"],
-							["`release:major`", "`release:minor`", "`PATCH`", "Yes"],
+							["release:major", "Release:Major", "release:patch", "No"],
+							["release:major", "release:minor", "PATCH", "Yes"],
 						],
 					}),
 				},

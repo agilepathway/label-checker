@@ -113,10 +113,11 @@ async function runResolverExample(example: Example): Promise<void> {
 
 async function testCaseInsensitiveDuplicateNames(table: Table): Promise<void> {
 	for (const row of table.rows) {
-		const majorName = cellAt(row, "`major-increment-name`").replaceAll("`", "");
-		const minorName = cellAt(row, "`minor-increment-name`").replaceAll("`", "");
-		const patchName = cellAt(row, "`patch-increment-name`").replaceAll("`", "");
+		const majorName = cellAt(row, "major-increment-name");
+		const minorName = cellAt(row, "minor-increment-name");
+		const patchName = cellAt(row, "patch-increment-name");
 		const valid = cellAt(row, "Valid?");
+		const context = `major=${majorName}, minor=${minorName}, patch=${patchName}`;
 		const result = await runAction({
 			"INPUT_MAJOR-INCREMENT-NAME": majorName,
 			"INPUT_MINOR-INCREMENT-NAME": minorName,
@@ -125,18 +126,31 @@ async function testCaseInsensitiveDuplicateNames(table: Table): Promise<void> {
 		});
 
 		if (valid === "Yes") {
-			assert.equal(result.status, 0, result.stderr);
-			assert.equal(result.output, "increment=patch\n");
+			assert.equal(
+				result.status,
+				0,
+				`${context}: expected success; ${result.stderr}`,
+			);
+			assert.equal(
+				result.output,
+				"increment=patch\n",
+				`${context}: expected the patch increment output`,
+			);
 			continue;
 		}
 
-		assert.equal(valid, "No");
-		assert.equal(result.status, 1);
+		assert.equal(valid, "No", `${context}: unexpected validity value`);
+		assert.equal(result.status, 1, `${context}: expected the action to fail`);
 		assert.match(
 			result.stderr,
 			/The specified increment names must be distinct/,
+			`${context}: expected duplicate-name error`,
 		);
-		assert.equal(result.output, "");
+		assert.equal(
+			result.output,
+			"",
+			`${context}: expected no output after failure`,
+		);
 	}
 }
 
