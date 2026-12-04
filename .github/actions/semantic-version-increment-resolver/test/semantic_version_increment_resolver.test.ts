@@ -104,8 +104,6 @@ test("rejects empty and unknown names", async () => {
 async function runResolverExample(example: Example): Promise<void> {
 	switch (example.id) {
 		case "case-insensitive-duplicate-names":
-			await testCaseInsensitiveDuplicateNames(soleTable(example));
-			return;
 		case "distinct-increment-names":
 			await testDistinctIncrementNames(soleTable(example));
 			return;
@@ -115,49 +113,6 @@ async function runResolverExample(example: Example): Promise<void> {
 }
 
 async function testDistinctIncrementNames(table: Table): Promise<void> {
-	for (const row of table.rows) {
-		const majorName = cellAt(row, "major-increment-name");
-		const minorName = cellAt(row, "minor-increment-name");
-		const patchName = cellAt(row, "patch-increment-name");
-		const valid = cellAt(row, "Valid?");
-		const context = `major=${majorName}, minor=${minorName}, patch=${patchName}`;
-		const result = await runAction({
-			"INPUT_MAJOR-INCREMENT-NAME": majorName,
-			"INPUT_MINOR-INCREMENT-NAME": minorName,
-			"INPUT_PATCH-INCREMENT-NAME": patchName,
-			"INPUT_INCREMENT-NAME": patchName,
-		});
-
-		if (valid === "Yes") {
-			assert.equal(
-				result.status,
-				0,
-				`${context}: expected success; ${result.stderr}`,
-			);
-			assert.equal(
-				result.output,
-				"increment=patch\n",
-				`${context}: expected the patch increment output`,
-			);
-			continue;
-		}
-
-		assert.equal(valid, "No", `${context}: unexpected validity value`);
-		assert.equal(result.status, 1, `${context}: expected the action to fail`);
-		assert.match(
-			result.stderr,
-			/The specified increment names must be distinct/,
-			`${context}: expected duplicate-name error`,
-		);
-		assert.equal(
-			result.output,
-			"",
-			`${context}: expected no output after failure`,
-		);
-	}
-}
-
-async function testCaseInsensitiveDuplicateNames(table: Table): Promise<void> {
 	for (const row of table.rows) {
 		const majorName = cellAt(row, "major-increment-name");
 		const minorName = cellAt(row, "minor-increment-name");
