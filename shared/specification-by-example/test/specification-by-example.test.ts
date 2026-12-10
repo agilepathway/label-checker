@@ -218,10 +218,58 @@ test("validateSpecification rejects collisions across explicit and generated IDs
 	]);
 });
 
+function assertTabularPrefixConflict(specification: Specification): void {
+	assert.throws(() => validateSpecification(specification), {
+		message: /conflicts with tabular examples ID prefix/,
+	});
+}
+
+function assertSameRulePrefixConflict(
+	first: Example | ReturnType<typeof tabularExamples>,
+	second: Example | ReturnType<typeof tabularExamples>,
+): void {
+	assertTabularPrefixConflict({
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [first, second] }],
+	});
+	assertTabularPrefixConflict({
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [second, first] }],
+	});
+}
+
+function assertAcrossRulesPrefixConflict(
+	first: Example | ReturnType<typeof tabularExamples>,
+	second: Example | ReturnType<typeof tabularExamples>,
+): void {
+	assertTabularPrefixConflict({
+		title: "Specification",
+		rules: [
+			{ definition: "First", examples: [first] },
+			{ definition: "Second", examples: [second] },
+		],
+	});
+	assertTabularPrefixConflict({
+		title: "Specification",
+		rules: [
+			{ definition: "First", examples: [second] },
+			{ definition: "Second", examples: [first] },
+		],
+	});
+}
+
 test("validateSpecification reserves tabular base-ID prefixes", () => {
 	const tabularExample = tabularExamples({
 		id: "calculating-next-version",
 		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+	});
+	const longerTabularExample = tabularExamples({
+		id: "calculating-next-version-extra",
+		table: table({ headings: ["Value"], rows: [["one"]] }),
+	});
+	const concatenatedTabularExample = tabularExamples({
+		id: "calculating-next-versionextra",
+		table: table({ headings: ["Value"], rows: [["one"]] }),
 	});
 	const ordinary = (id: string): Example => ({
 		id,
@@ -232,40 +280,22 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 		"calculating-next-version-row13",
 		"calculating-next-version-rowboat",
 		"calculating-next-version-extra",
+		"calculating-next-versionextra",
 	]) {
-		for (const examples of [
-			[ordinary(id), tabularExample],
-			[tabularExample, ordinary(id)],
-		]) {
-			assert.throws(
-				() =>
-					validateSpecification({
-						title: "Specification",
-						rules: [{ definition: "Rule", examples }],
-					}),
-				{ message: /conflicts with tabular examples ID prefix/ },
-			);
-		}
+		assertSameRulePrefixConflict(ordinary(id), tabularExample);
 	}
 
-	assert.throws(
-		() =>
-			validateSpecification({
-				title: "Specification",
-				rules: [
-					{
-						definition: "Rule",
-						examples: [
-							tabularExamples({
-								id: "calculating-next-version-extra",
-								table: table({ headings: ["Value"], rows: [["one"]] }),
-							}),
-							tabularExample,
-						],
-					},
-				],
-			}),
-		{ message: /conflicts with tabular examples ID prefix/ },
+	assertSameRulePrefixConflict(tabularExample, longerTabularExample);
+	assertAcrossRulesPrefixConflict(tabularExample, longerTabularExample);
+	assertSameRulePrefixConflict(tabularExample, concatenatedTabularExample);
+	assertAcrossRulesPrefixConflict(tabularExample, concatenatedTabularExample);
+	assertAcrossRulesPrefixConflict(
+		tabularExample,
+		ordinary("calculating-next-version-extra"),
+	);
+	assertAcrossRulesPrefixConflict(
+		tabularExample,
+		ordinary("calculating-next-versionextra"),
 	);
 
 	assert.doesNotThrow(() =>
