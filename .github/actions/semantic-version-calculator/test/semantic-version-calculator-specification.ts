@@ -7,6 +7,33 @@ import {
 	tabularExamples,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
+const versionTagFormatExamples = tabularExamples({
+	id: "version-tag-format",
+	table: table({
+		headings: ["Existing tag", "Accepted?", "Notes"],
+		rows: [
+			["v2.0.0", "Yes", ""],
+			["v2.10.3", "Yes", ""],
+			["2.0.0", "No", ""],
+			["v02.0.0", "No", ""],
+			["v2.00.0", "No", ""],
+			["v2.0.03", "No", ""],
+			["v-1.0.0", "No", ""],
+			["v2.0", "No", ""],
+			[
+				"v2.0.0-rc.1",
+				"No",
+				"Pre-release versions may be considered in the future, but are not accepted now.",
+			],
+			[
+				"v2.0.0+build.1",
+				"No",
+				"Build metadata may be considered in the future, but are not accepted now.",
+			],
+		],
+	}),
+});
+
 const requestedIncrementRule: Rule = {
 	definition:
 		"The consumer must provide exactly one semantic version increment: `major`, `minor` or `patch`. The value is case-insensitive.",
@@ -42,39 +69,7 @@ const requestedIncrementRule: Rule = {
 const versionTagFormatRule: Rule = {
 	definition:
 		"A version tag must take the form `vX.Y.Z` where X is the major version, Y is the minor version and Z is the patch version.",
-	examples: [
-		{
-			id: "version-tag-format",
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Existing tag", "Accepted?", "Notes"],
-						rows: [
-							["v2.0.0", "Yes", ""],
-							["v2.10.3", "Yes", ""],
-							["2.0.0", "No", ""],
-							["v02.0.0", "No", ""],
-							["v2.00.0", "No", ""],
-							["v2.0.03", "No", ""],
-							["v-1.0.0", "No", ""],
-							["v2.0", "No", ""],
-							[
-								"v2.0.0-rc.1",
-								"No",
-								"Pre-release versions may be considered in the future, but are not accepted now.",
-							],
-							[
-								"v2.0.0+build.1",
-								"No",
-								"Build metadata may be considered in the future, but are not accepted now.",
-							],
-						],
-					}),
-				},
-			],
-		},
-	],
+	examples: [versionTagFormatExamples],
 };
 
 const highestExistingSemanticVersionTagRule: Rule = {

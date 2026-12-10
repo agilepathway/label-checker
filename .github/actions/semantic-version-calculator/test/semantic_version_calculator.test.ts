@@ -60,6 +60,21 @@ test("calculating-next-version registers one example per table row", () => {
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
 });
 
+test("version-tag-format registers one example per table row", () => {
+	const examples = materialiseExamples(
+		semanticVersionCalculationSpecification,
+	).filter((example) => example.id.startsWith("version-tag-format-row"));
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 10 },
+			(_unused, index) => `version-tag-format-row${index + 1}`,
+		),
+	);
+	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
+});
+
 test("retrieves tags across GitHub API pages", async () => {
 	const tags = new Map<string, string>(
 		Array.from({ length: 100 }, (_, index): [string, string] => [
@@ -77,24 +92,33 @@ test("retrieves tags across GitHub API pages", async () => {
 
 async function runCalculatorExample(example: Example): Promise<void> {
 	if (example.id.startsWith("calculating-next-version")) {
-		const [row] = soleTable(example).rows;
-		if (row === undefined) {
-			throw new Error(`Example "${example.id}" has no table row.`);
-		}
-		await testNextVersion(row);
+		await runCalculatorRowExample(example, testNextVersion);
+		return;
+	}
+	if (example.id.startsWith("version-tag-format-row")) {
+		await runCalculatorRowExample(example, testTagFormat);
 		return;
 	}
 
+	await runNamedCalculatorExample(example);
+}
+
+async function runCalculatorRowExample(
+	example: Example,
+	implementation: (row: Row) => Promise<void>,
+): Promise<void> {
+	const [row] = soleTable(example).rows;
+	if (row === undefined) {
+		throw new Error(`Example "${example.id}" has no table row.`);
+	}
+	await implementation(row);
+}
+
+async function runNamedCalculatorExample(example: Example): Promise<void> {
 	switch (example.id) {
 		case "requested-increment-values":
 			await testRequestedIncrements(soleTable(example));
 			return;
-		case "version-tag-format": {
-			const tagFormats = soleTable(example);
-			await testTagFormats(tagFormats);
-			await testRejectedTagFormats(tagFormats);
-			return;
-		}
 		case "highest-existing-semantic-version-tag":
 			await testHighestTags(soleTable(example));
 			return;
@@ -104,14 +128,6 @@ async function runCalculatorExample(example: Example): Promise<void> {
 		default:
 			throw new Error(`Unexpected semantic-version example: ${example.id}`);
 	}
-}
-
-function rejectedTags(table: Table): string[] {
-	return table.rows.flatMap((row) => {
-		return cellAt(row, "Accepted?") === "No"
-			? [cellAt(row, "Existing tag")]
-			: [];
-	});
 }
 
 async function testRequestedIncrements(table: Table): Promise<void> {
@@ -143,31 +159,29 @@ async function testRequestedIncrement(row: Row): Promise<void> {
 	assert.equal(result.status, 1);
 	assert.equal(result.output, "");
 }
-async function testTagFormats(table: Table): Promise<void> {
-	for (const row of table.rows) {
-		const tag = cellAt(row, "Existing tag");
-		const accepted = cellAt(row, "Accepted?");
-		const tags = new Map<string, string>();
-		if (accepted === "No") tags.set("v2.0.0", "baseline");
-		tags.set(tag, "candidate");
+async function testTagFormat(row: Row): Promise<void> {
+	const tag = cellAt(row, "Existing tag");
+	const accepted = cellAt(row, "Accepted?");
+	const tags = new Map<string, string>();
+	if (accepted === "No") tags.set("v2.0.0", "baseline");
+	tags.set(tag, "candidate");
 
-		const result = await runAction(tags, "patch");
+	const result = await runAction(tags, "patch");
 
-		assert.equal(result.status, 0, result.stderr);
-		assert.equal(
-			result.output,
-			`new-semantic-version=${accepted === "Yes" ? expectedIncrement(tag, "patch") : "v2.0.1"}\n`,
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(
+		result.output,
+		`new-semantic-version=${accepted === "Yes" ? expectedIncrement(tag, "patch") : "v2.0.1"}\n`,
+	);
+
+	if (accepted === "No") {
+		const rejectedResult = await runAction(
+			new Map([[tag, "invalid-tag"]]),
+			"patch",
 		);
-	}
-}
-
-async function testRejectedTagFormats(table: Table): Promise<void> {
-	for (const tag of rejectedTags(table)) {
-		const result = await runAction(new Map([[tag, "invalid-tag"]]), "patch");
-
-		assert.equal(result.status, 1);
-		assert.match(result.stderr, /No valid semantic version tags exist/);
-		assert.equal(result.output, "");
+		assert.equal(rejectedResult.status, 1);
+		assert.match(rejectedResult.stderr, /No valid semantic version tags exist/);
+		assert.equal(rejectedResult.output, "");
 	}
 }
 
