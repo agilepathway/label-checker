@@ -49,11 +49,13 @@ test("published semantic-version tagging specification is up to date", async () 
 test("uses plain text in specification table cells", () => {
 	const cells = semanticVersionTaggingSpecification.rules.flatMap((rule) =>
 		rule.examples.flatMap((example) =>
-			example.content.flatMap((item) =>
-				item.type === "table"
-					? item.table.rows.flatMap((row) => row.map((cell) => cell.value))
-					: [],
-			),
+			"content" in example
+				? example.content.flatMap((item) =>
+						item.type === "table"
+							? item.table.rows.flatMap((row) => row.map((cell) => cell.value))
+							: [],
+					)
+				: [],
 		),
 	);
 

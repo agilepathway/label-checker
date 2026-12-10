@@ -2,7 +2,10 @@ import type {
 	Rule,
 	Specification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
-import { table } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
+import {
+	table,
+	tabularExamples,
+} from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
 const requestedIncrementRule: Rule = {
 	definition:
@@ -130,36 +133,31 @@ const requiresExistingSemanticVersionTagRule: Rule = {
 	],
 };
 
+const calculatingNextVersionExamples = tabularExamples({
+	id: "calculating-next-version",
+	table: table({
+		headings: ["Starting version", "Increment", "Result"],
+		rows: [
+			["v2.4.7", "patch", "v2.4.8"],
+			["v2.4.7", "minor", "v2.5.0"],
+			["v2.4.7", "major", "v3.0.0"],
+			["v2.0.0", "patch", "v2.0.1"],
+			["v2.0.0", "minor", "v2.1.0"],
+			["v2.0.0", "major", "v3.0.0"],
+			["v2.4.17", "patch", "v2.4.18"],
+			["v2.4.17", "minor", "v2.5.0"],
+			["v2.4.17", "major", "v3.0.0"],
+			["v2.4.9", "patch", "v2.4.10"],
+			["v2.4.9", "minor", "v2.5.0"],
+			["v2.4.9", "major", "v3.0.0"],
+		],
+	}),
+});
+
 const calculatingNextVersionRule: Rule = {
 	definition:
 		"The specified version component is incremented by one. When the major version is incremented, the minor and patch versions are reset to zero. When the minor version is incremented, the patch version is reset to zero.",
-	examples: [
-		{
-			id: "calculating-next-version",
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Starting version", "Increment", "Result"],
-						rows: [
-							["v2.4.7", "patch", "v2.4.8"],
-							["v2.4.7", "minor", "v2.5.0"],
-							["v2.4.7", "major", "v3.0.0"],
-							["v2.0.0", "patch", "v2.0.1"],
-							["v2.0.0", "minor", "v2.1.0"],
-							["v2.0.0", "major", "v3.0.0"],
-							["v2.4.17", "patch", "v2.4.18"],
-							["v2.4.17", "minor", "v2.5.0"],
-							["v2.4.17", "major", "v3.0.0"],
-							["v2.4.9", "patch", "v2.4.10"],
-							["v2.4.9", "minor", "v2.5.0"],
-							["v2.4.9", "major", "v3.0.0"],
-						],
-					}),
-				},
-			],
-		},
-	],
+	examples: [calculatingNextVersionExamples],
 };
 
 export const semanticVersionCalculationSpecification: Specification = {

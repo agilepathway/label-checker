@@ -14,6 +14,7 @@ import type {
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
 	cellAt,
+	materialiseExamples,
 	soleTable,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
@@ -44,6 +45,21 @@ test("published semantic-version calculation specification is up to date", async
 	);
 });
 
+test("calculating-next-version registers one example per table row", () => {
+	const examples = materialiseExamples(
+		semanticVersionCalculationSpecification,
+	).filter((example) => example.id.startsWith("calculating-next-version-row"));
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 12 },
+			(_unused, index) => `calculating-next-version-row${index + 1}`,
+		),
+	);
+	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
+});
+
 test("retrieves tags across GitHub API pages", async () => {
 	const tags = new Map<string, string>(
 		Array.from({ length: 100 }, (_, index): [string, string] => [
@@ -60,6 +76,15 @@ test("retrieves tags across GitHub API pages", async () => {
 });
 
 async function runCalculatorExample(example: Example): Promise<void> {
+	if (example.id.startsWith("calculating-next-version")) {
+		const [row] = soleTable(example).rows;
+		if (row === undefined) {
+			throw new Error(`Example "${example.id}" has no table row.`);
+		}
+		await testNextVersion(row);
+		return;
+	}
+
 	switch (example.id) {
 		case "requested-increment-values":
 			await testRequestedIncrements(soleTable(example));
@@ -75,9 +100,6 @@ async function runCalculatorExample(example: Example): Promise<void> {
 			return;
 		case "no-existing-semantic-version-tags":
 			await testNoExistingTags(soleTable(example));
-			return;
-		case "calculating-next-version":
-			await testNextVersions(soleTable(example));
 			return;
 		default:
 			throw new Error(`Unexpected semantic-version example: ${example.id}`);
@@ -176,19 +198,17 @@ async function testNoExistingTags(table: Table): Promise<void> {
 	}
 }
 
-async function testNextVersions(table: Table): Promise<void> {
-	for (const row of table.rows) {
-		const startingVersion = cellAt(row, "Starting version");
-		const increment = cellAt(row, "Increment");
-		const expectedVersion = cellAt(row, "Result");
-		const result = await runAction(
-			new Map([[startingVersion, "commit"]]),
-			increment,
-		);
+async function testNextVersion(row: Row): Promise<void> {
+	const startingVersion = cellAt(row, "Starting version");
+	const increment = cellAt(row, "Increment");
+	const expectedVersion = cellAt(row, "Result");
+	const result = await runAction(
+		new Map([[startingVersion, "commit"]]),
+		increment,
+	);
 
-		assert.equal(result.status, 0, result.stderr);
-		assert.equal(result.output, `new-semantic-version=${expectedVersion}\n`);
-	}
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(result.output, `new-semantic-version=${expectedVersion}\n`);
 }
 
 function expectedIncrement(version: string, increment: string): string {

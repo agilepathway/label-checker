@@ -5,7 +5,11 @@ import type {
 	ContentItem,
 	Specification,
 } from "../src/specification-by-example.ts";
-import { table, unpublished } from "../src/specification-by-example.ts";
+import {
+	table,
+	tabularExamples,
+	unpublished,
+} from "../src/specification-by-example.ts";
 
 test("renderSpecification expands parameterised text", () => {
 	const specification: Specification = {
@@ -208,6 +212,35 @@ test("renderSpecification preserves ordered content, tables, rules, and examples
 			"",
 			"---",
 		].join("\n"),
+	);
+});
+
+test("renderSpecification renders tabular examples as one source table", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							caption: "Outcomes",
+							headings: ["Input", "Result"],
+							rows: [
+								["one", "first"],
+								["two", "second"],
+							],
+						}),
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/### Example\n\nOutcomes\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
 	);
 });
 

@@ -53,9 +53,34 @@ export type Example = {
 	associatedData?: Record<string, unknown>;
 };
 
+const tabularExamplesBrand: unique symbol = Symbol("tabular examples");
+
+export type TabularExamples = {
+	readonly [tabularExamplesBrand]: true;
+	id: string;
+	table: Table;
+	associatedData?: Record<string, unknown>;
+};
+
+export type TabularExamplesInput = {
+	id: string;
+	table: Table;
+	associatedData?: Record<string, unknown>;
+};
+
+export function tabularExamples(input: TabularExamplesInput): TabularExamples {
+	return { ...input, [tabularExamplesBrand]: true };
+}
+
+export function isTabularExamples(
+	example: Example | TabularExamples,
+): example is TabularExamples {
+	return tabularExamplesBrand in example;
+}
+
 export type Rule = {
 	definition: string;
-	examples: Example[];
+	examples: (Example | TabularExamples)[];
 };
 
 export type Specification = {
@@ -253,14 +278,158 @@ export function soleTable(example: Example): Table {
 	return soleTableItem.table;
 }
 
-export function assertUniqueExampleIds(specification: Specification): void {
-	const ids = new Set<string>();
-
-	for (const example of specification.rules.flatMap((rule) => rule.examples)) {
-		if (ids.has(example.id)) {
-			throw new Error(`Duplicate example ID: ${example.id}`);
-		}
-
-		ids.add(example.id);
+function assertValidTabularExamples(examples: TabularExamples): readonly Row[] {
+	const rows = examples.table.rows;
+	if (rows.length === 0) {
+		throw new Error(
+			`Tabular examples "${examples.id}" must contain a table with at least one row.`,
+		);
 	}
+
+	const firstRow = rows[0];
+	if (firstRow === undefined || firstRow.length === 0) {
+		throw new Error(
+			`Tabular examples "${examples.id}" must contain a table with at least one heading.`,
+		);
+	}
+
+	for (const [rowIndex, row] of rows.entries()) {
+		assertTabularRowWidth(examples.id, row, rowIndex, firstRow.length);
+	}
+	return rows;
+}
+
+function assertTabularRowWidth(
+	exampleId: string,
+	row: Row,
+	rowIndex: number,
+	expectedWidth: number,
+): void {
+	if (row.length !== expectedWidth) {
+		throw new Error(
+			`Tabular examples "${exampleId}" table row ${rowIndex + 1} must have ${expectedWidth} cells.`,
+		);
+	}
+}
+
+function addUniqueId(ids: Set<string>, id: string): void {
+	if (ids.has(id)) {
+		throw new Error(`Duplicate example ID: ${id}`);
+	}
+
+	ids.add(id);
+}
+
+function generatedRowId(baseId: string, rowIndex: number): string {
+	return `${baseId}-row${rowIndex + 1}`;
+}
+
+export function validateSpecification(specification: Specification): void {
+	const ids = new Set<string>();
+	const examples = specification.rules.flatMap((rule) => rule.examples);
+	const tabularExamples = examples.filter(isTabularExamples);
+	for (const example of examples) {
+		validateExampleIdentity(example, ids);
+	}
+
+	validateTabularIdPrefixes(specification, tabularExamples);
+}
+
+function validateExampleIdentity(
+	example: Example | TabularExamples,
+	ids: Set<string>,
+): void {
+	if (!(tabularExamplesBrand in example)) {
+		addUniqueId(ids, example.id);
+		return;
+	}
+
+	const rows = assertValidTabularExamples(example);
+	addUniqueId(ids, example.id);
+	for (const [rowIndex] of rows.entries()) {
+		addUniqueId(ids, generatedRowId(example.id, rowIndex));
+	}
+}
+
+function validateTabularIdPrefixes(
+	specification: Specification,
+	tabularExamples: readonly TabularExamples[],
+): void {
+	const identities = specification.rules.flatMap((rule) => rule.examples);
+	for (const tabularExample of tabularExamples) {
+		const conflictingIdentity = identities.find((identity) =>
+			conflictsWithTabularPrefix(identity, tabularExample.id),
+		);
+		if (conflictingIdentity !== undefined) {
+			throw new Error(
+				`Example ID "${conflictingIdentity.id}" conflicts with tabular examples ID prefix "${tabularExample.id}".`,
+			);
+		}
+	}
+}
+
+function conflictsWithTabularPrefix(
+	example: Example | TabularExamples,
+	baseId: string,
+): boolean {
+	return example.id !== baseId && example.id.startsWith(baseId);
+}
+
+export function assertUniqueExampleIds(specification: Specification): void {
+	validateSpecification(specification);
+}
+
+export function materialiseExamples(specification: Specification): Example[] {
+	validateSpecification(specification);
+
+	return specification.rules.flatMap((rule) =>
+		rule.examples.flatMap(materialiseExample),
+	);
+}
+
+function materialiseExample(example: Example | TabularExamples): Example[] {
+	if (!(tabularExamplesBrand in example)) {
+		return [example];
+	}
+
+	const [headingRow] = example.table.rows;
+	if (headingRow === undefined) {
+		throw new Error(
+			`Tabular examples "${example.id}" must contain a table with at least one row.`,
+		);
+	}
+
+	return example.table.rows.map((row, rowIndex) =>
+		materialiseTabularRow(example, headingRow, row, rowIndex),
+	);
+}
+
+function materialiseTabularRow(
+	examples: TabularExamples,
+	headingRow: Row,
+	row: Row,
+	rowIndex: number,
+): Example {
+	return {
+		id: generatedRowId(examples.id, rowIndex),
+		content: [
+			{
+				type: "table",
+				table: table({
+					...(examples.table.caption === undefined
+						? {}
+						: { caption: examples.table.caption }),
+					headings: headingRow.map((cell) =>
+						cell.heading.published === false
+							? unpublished(cell.heading.name)
+							: cell.heading.name,
+					),
+					rows: [row.map((cell) => cell.value)],
+				}),
+			},
+		],
+		...(examples.associatedData === undefined
+			? {}
+			: { associatedData: examples.associatedData }),
+	};
 }

@@ -3,8 +3,9 @@ import type {
 	Rule,
 	Specification,
 	Table,
+	TabularExamples,
 } from "./specification-by-example.ts";
-import { expandText } from "./specification-by-example.ts";
+import { expandText, isTabularExamples } from "./specification-by-example.ts";
 
 function escapePipes(value: string): string {
 	return value.replaceAll("|", "\\|");
@@ -50,10 +51,20 @@ function renderExample(example: Example): string {
 	return ["### Example", ...content].join("\n\n");
 }
 
+function renderTabularExamples(examples: TabularExamples): string {
+	return ["### Example", renderTable(examples.table)].join("\n\n");
+}
+
 function renderRule(rule: Rule): string {
-	return ["## Rule", rule.definition, ...rule.examples.map(renderExample)].join(
-		"\n\n",
-	);
+	return [
+		"## Rule",
+		rule.definition,
+		...rule.examples.map((example) =>
+			isTabularExamples(example)
+				? renderTabularExamples(example)
+				: renderExample(example),
+		),
+	].join("\n\n");
 }
 
 export function renderSpecification(specification: Specification): string {

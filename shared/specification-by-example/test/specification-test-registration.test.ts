@@ -28,7 +28,13 @@ test("registerSpecificationTests registers each example separately in order", ()
 	assert.equal(result.status, 0, result.stderr);
 	assert.deepEqual(
 		[...result.stdout.matchAll(/^# Subtest: (.+)$/gm)].map(([, name]) => name),
-		["first-example", "second-example", "third-example"],
+		[
+			"first-example",
+			"tabular-example-row1",
+			"tabular-example-row2",
+			"second-example",
+			"third-example",
+		],
 	);
 });
 
@@ -40,6 +46,33 @@ test("registerSpecificationTests rejects duplicate example IDs", () => {
 	assert.throws(
 		() => registerSpecificationTests(specification, () => Promise.resolve()),
 		{ message: "Duplicate example ID: example" },
+	);
+});
+
+test("registerSpecificationTests validates before registering any tests", () => {
+	const fixture = fileURLToPath(
+		new URL(
+			"./fixtures/specification-test-registration-invalid.ts",
+			import.meta.url,
+		),
+	);
+	const result = spawnSync(
+		process.execPath,
+		["--test", "--test-reporter=tap", fixture],
+		{
+			encoding: "utf8",
+			env: Object.fromEntries(
+				Object.entries(process.env).filter(
+					([name]) => name !== "NODE_TEST_CONTEXT",
+				),
+			),
+		},
+	);
+
+	assert.equal(result.status, 0, result.stderr);
+	assert.deepEqual(
+		[...result.stdout.matchAll(/^# Subtest: (.+)$/gm)].map(([, name]) => name),
+		["validation-marker"],
 	);
 });
 
