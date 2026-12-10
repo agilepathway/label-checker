@@ -2,62 +2,52 @@ import type {
 	Rule,
 	Specification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
-import { table } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
+import {
+	table,
+	tabularExamples,
+} from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
 const caseInsensitiveDuplicateNamesRule: Rule = {
 	definition:
 		"The three specified increment names must be distinct, regardless of case.",
 	examples: [
-		{
+		tabularExamples({
 			id: "distinct-increment-names",
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: [
-							"major-increment-name",
-							"minor-increment-name",
-							"patch-increment-name",
-							"Valid?",
-						],
-						rows: [
-							["release:major", "release:minor", "release:patch", "Yes"],
-							["release:major", "release:major", "release:patch", "No"],
-							["major-version", "minor-version", "patch-version", "Yes"],
-							["major-version", "major-version", "patch-version", "No"],
-							["major", "minor", "patch", "Yes"],
-							["breaking-change", "new-feature", "bug-fix", "Yes"],
-							["breaking-change", "new-feature", "new-feature", "No"],
-							["same-name", "same-name", "same-name", "No"],
-						],
-					}),
-				},
-			],
-		},
-		{
+			table: table({
+				headings: [
+					"major-increment-name",
+					"minor-increment-name",
+					"patch-increment-name",
+					"Valid?",
+				],
+				rows: [
+					["release:major", "release:minor", "release:patch", "Yes"],
+					["release:major", "release:major", "release:patch", "No"],
+					["major-version", "minor-version", "patch-version", "Yes"],
+					["major-version", "major-version", "patch-version", "No"],
+					["major", "minor", "patch", "Yes"],
+					["breaking-change", "new-feature", "bug-fix", "Yes"],
+					["breaking-change", "new-feature", "new-feature", "No"],
+					["same-name", "same-name", "same-name", "No"],
+				],
+			}),
+		}),
+		tabularExamples({
 			id: "case-insensitive-duplicate-names",
-			content: [
-				{
-					type: "text",
-					text: "Names that differ only by case are considered identical.",
-				},
-				{
-					type: "table",
-					table: table({
-						headings: [
-							"major-increment-name",
-							"minor-increment-name",
-							"patch-increment-name",
-							"Valid?",
-						],
-						rows: [
-							["release:major", "Release:Major", "release:patch", "No"],
-							["release:major", "release:minor", "PATCH", "Yes"],
-						],
-					}),
-				},
-			],
-		},
+			table: table({
+				caption: "Names that differ only by case are considered identical.",
+				headings: [
+					"major-increment-name",
+					"minor-increment-name",
+					"patch-increment-name",
+					"Valid?",
+				],
+				rows: [
+					["release:major", "Release:Major", "release:patch", "No"],
+					["release:major", "release:minor", "PATCH", "Yes"],
+				],
+			}),
+		}),
 	],
 };
 
