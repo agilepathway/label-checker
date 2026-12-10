@@ -75,6 +75,41 @@ test("version-tag-format registers one example per table row", () => {
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
 });
 
+test("requested-increment-values registers one example per table row", () => {
+	const examples = materialiseExamples(
+		semanticVersionCalculationSpecification,
+	).filter((example) =>
+		example.id.startsWith("requested-increment-values-row"),
+	);
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 12 },
+			(_unused, index) => `requested-increment-values-row${index + 1}`,
+		),
+	);
+	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
+});
+
+test("highest-existing-semantic-version-tag registers one example per table row", () => {
+	const examples = materialiseExamples(
+		semanticVersionCalculationSpecification,
+	).filter((example) =>
+		example.id.startsWith("highest-existing-semantic-version-tag-row"),
+	);
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 5 },
+			(_unused, index) =>
+				`highest-existing-semantic-version-tag-row${index + 1}`,
+		),
+	);
+	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
+});
+
 test("retrieves tags across GitHub API pages", async () => {
 	const tags = new Map<string, string>(
 		Array.from({ length: 100 }, (_, index): [string, string] => [
@@ -99,6 +134,14 @@ async function runCalculatorExample(example: Example): Promise<void> {
 		await runCalculatorRowExample(example, testTagFormat);
 		return;
 	}
+	if (example.id.startsWith("requested-increment-values-row")) {
+		await runCalculatorRowExample(example, testRequestedIncrement);
+		return;
+	}
+	if (example.id.startsWith("highest-existing-semantic-version-tag-row")) {
+		await runCalculatorRowExample(example, testHighestTag);
+		return;
+	}
 
 	await runNamedCalculatorExample(example);
 }
@@ -116,23 +159,11 @@ async function runCalculatorRowExample(
 
 async function runNamedCalculatorExample(example: Example): Promise<void> {
 	switch (example.id) {
-		case "requested-increment-values":
-			await testRequestedIncrements(soleTable(example));
-			return;
-		case "highest-existing-semantic-version-tag":
-			await testHighestTags(soleTable(example));
-			return;
 		case "no-existing-semantic-version-tags":
 			await testNoExistingTags(soleTable(example));
 			return;
 		default:
 			throw new Error(`Unexpected semantic-version example: ${example.id}`);
-	}
-}
-
-async function testRequestedIncrements(table: Table): Promise<void> {
-	for (const row of table.rows) {
-		await testRequestedIncrement(row);
 	}
 }
 
@@ -185,21 +216,19 @@ async function testTagFormat(row: Row): Promise<void> {
 	}
 }
 
-async function testHighestTags(table: Table): Promise<void> {
-	for (const row of table.rows) {
-		const existingTags = cellAt(row, "Existing tags");
-		const highestTag = cellAt(row, "Highest existing semantic version tag");
-		const tags = new Map(
-			existingTags.split(", ").map((tag) => [tag, "commit"] as const),
-		);
-		const result = await runAction(tags, "patch");
+async function testHighestTag(row: Row): Promise<void> {
+	const existingTags = cellAt(row, "Existing tags");
+	const highestTag = cellAt(row, "Highest existing semantic version tag");
+	const tags = new Map(
+		existingTags.split(", ").map((tag) => [tag, "commit"] as const),
+	);
+	const result = await runAction(tags, "patch");
 
-		assert.equal(result.status, 0, result.stderr);
-		assert.equal(
-			result.output,
-			`new-semantic-version=${expectedIncrement(highestTag, "patch")}\n`,
-		);
-	}
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(
+		result.output,
+		`new-semantic-version=${expectedIncrement(highestTag, "patch")}\n`,
+	);
 }
 
 async function testNoExistingTags(table: Table): Promise<void> {
