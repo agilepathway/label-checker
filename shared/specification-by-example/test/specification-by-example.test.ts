@@ -640,6 +640,14 @@ test("ParameterisedText properties and parameters are readonly", () => {
 	void verifyReadonlyTypes;
 });
 
+test("ExampleOutline content property is readonly", () => {
+	const verifyReadonlyTypes = (outline: ExampleOutline): void => {
+		// @ts-expect-error Example outline content is readonly.
+		outline.content = [];
+	};
+	void verifyReadonlyTypes;
+});
+
 test("cellAt looks up an exact heading and expands the value", () => {
 	const row = table({
 		headings: ["Fallback", "Preferred"],
