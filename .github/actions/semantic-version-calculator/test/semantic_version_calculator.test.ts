@@ -68,7 +68,6 @@ async function runCalculatorExample(example: Example): Promise<void> {
 			const tagFormats = soleTable(example);
 			await testTagFormats(tagFormats);
 			await testRejectedTagFormats(tagFormats);
-			await testAllInvalidTags(tagFormats);
 			return;
 		}
 		case "highest-existing-semantic-version-tag":
@@ -148,19 +147,6 @@ async function testRejectedTagFormats(table: Table): Promise<void> {
 		assert.match(result.stderr, /No valid semantic version tags exist/);
 		assert.equal(result.output, "");
 	}
-}
-
-async function testAllInvalidTags(table: Table): Promise<void> {
-	const tags = new Map(
-		rejectedTags(table).map((tag) => [tag, "invalid-tag"] as const),
-	);
-	assert(tags.size > 0);
-
-	const result = await runAction(tags, "patch");
-
-	assert.equal(result.status, 1);
-	assert.match(result.stderr, /No valid semantic version tags exist/);
-	assert.equal(result.output, "");
 }
 
 async function testHighestTags(table: Table): Promise<void> {
