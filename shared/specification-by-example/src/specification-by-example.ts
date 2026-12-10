@@ -41,6 +41,10 @@ export type ContentItem =
 	| { type: "text"; text: Text }
 	| { type: "table"; table: Table };
 
+export type ExampleOutline = {
+	readonly content: NonEmptyArray<ContentItem>;
+};
+
 export type TableFactoryInput = {
 	caption?: Text;
 	headings: HeadingInput[];
@@ -59,12 +63,14 @@ export type TabularExamples = {
 	readonly [tabularExamplesBrand]: true;
 	id: string;
 	table: Table;
+	outline?: ExampleOutline;
 	associatedData?: Record<string, unknown>;
 };
 
 export type TabularExamplesInput = {
 	id: string;
 	table: Table;
+	outline?: ExampleOutline;
 	associatedData?: Record<string, unknown>;
 };
 

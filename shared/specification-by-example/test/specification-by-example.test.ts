@@ -7,6 +7,7 @@ import {
 	cellAt,
 	cellAtAnyOf,
 	type Example,
+	type ExampleOutline,
 	expandText,
 	hasColumn,
 	isTabularExamples,
@@ -578,6 +579,55 @@ test("Table requires factory construction and is readonly", () => {
 	void verifyReadonlyTypes;
 });
 
+test("tabularExamples retains an ordered mixed-content outline", () => {
+	const iterationTable = table({
+		headings: ["Input"],
+		rows: [["row value"]],
+	});
+	const outline: ExampleOutline = {
+		content: [
+			{
+				type: "text",
+				text: {
+					template: "A {value}",
+					parameters: { value: "parameterised" },
+				},
+			},
+			{
+				type: "table",
+				table: table({
+					caption: "Collective values",
+					headings: ["Heading"],
+					rows: [["outline value"]],
+				}),
+			},
+			{ type: "text", text: "Final text" },
+		],
+	};
+	const associatedData = { source: "shared" };
+
+	const result = tabularExamples({
+		id: "tabular-example",
+		table: iterationTable,
+		outline,
+		associatedData,
+	});
+
+	assert.equal(result.outline, outline);
+	assert.equal(result.table, iterationTable);
+	assert.equal(result.associatedData, associatedData);
+	assert.deepEqual(result.outline?.content, outline.content);
+});
+
+test("tabularExamples can be constructed without an outline", () => {
+	const result = tabularExamples({
+		id: "tabular-example",
+		table: table({ headings: ["Input"], rows: [["row value"]] }),
+	});
+
+	assert.equal("outline" in result, false);
+});
+
 test("ParameterisedText properties and parameters are readonly", () => {
 	const verifyReadonlyTypes = (text: ParameterisedText): void => {
 		// @ts-expect-error Parameterised text templates are readonly.
@@ -586,6 +636,14 @@ test("ParameterisedText properties and parameters are readonly", () => {
 		text.parameters = {};
 		// @ts-expect-error Individual parameter values are readonly.
 		text.parameters.name = "changed";
+	};
+	void verifyReadonlyTypes;
+});
+
+test("ExampleOutline content property is readonly", () => {
+	const verifyReadonlyTypes = (outline: ExampleOutline): void => {
+		// @ts-expect-error Example outline content is readonly.
+		outline.content = [{ type: "text", text: "changed" }];
 	};
 	void verifyReadonlyTypes;
 });
