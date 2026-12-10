@@ -643,7 +643,7 @@ test("ParameterisedText properties and parameters are readonly", () => {
 test("ExampleOutline content property is readonly", () => {
 	const verifyReadonlyTypes = (outline: ExampleOutline): void => {
 		// @ts-expect-error Example outline content is readonly.
-		outline.content = [];
+		outline.content = [{ type: "text", text: "changed" }];
 	};
 	void verifyReadonlyTypes;
 });
