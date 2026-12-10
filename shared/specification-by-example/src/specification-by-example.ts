@@ -100,8 +100,10 @@ export function expandText(text: Text): string {
 		return text;
 	}
 
-	return text.template.replace(/\{(\w+)\}/g, (_match, name: string) => {
-		const value = text.parameters[name];
+	return text.template.replace(/\{([\w-]+)\}/g, (_match, name: string) => {
+		const value = Object.hasOwn(text.parameters, name)
+			? text.parameters[name]
+			: undefined;
 
 		if (value === undefined) {
 			throw new Error(`Unknown example placeholder: {${name}}`);
@@ -134,15 +136,7 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 
 		return { name: heading };
 	});
-	const expandedHeadings = normalisedHeadings.map((heading) =>
-		expandText(heading.name),
-	);
-	const uniqueHeadingKeys = expandedHeadings.map((heading) =>
-		heading.toLowerCase(),
-	);
-	if (new Set(uniqueHeadingKeys).size !== uniqueHeadingKeys.length) {
-		throw new Error("Table headings must be unique.");
-	}
+	assertUniqueTableHeadings(normalisedHeadings);
 
 	const pairedRows = rows.map((row, rowIndex) => {
 		if (row.length !== headings.length) {
@@ -178,6 +172,25 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 	};
 	// biome-ignore lint/nursery/noUnsafeTypeAssertion: The private brand is compile-time-only and is created only after validation.
 	return result as unknown as Table;
+}
+
+function assertUniqueTableHeadings(headings: Heading[]): void {
+	const expandedHeadings = headings.flatMap((heading) => {
+		if (
+			typeof heading.name !== "string" &&
+			findUnresolvedParameter(heading.name) !== undefined
+		) {
+			return [];
+		}
+
+		return [expandText(heading.name)];
+	});
+	const uniqueHeadingKeys = expandedHeadings.map((heading) =>
+		heading.toLowerCase(),
+	);
+	if (new Set(uniqueHeadingKeys).size !== uniqueHeadingKeys.length) {
+		throw new Error("Table headings must be unique.");
+	}
 }
 
 export function hasColumn(table: Table, heading: string): boolean {
@@ -330,6 +343,21 @@ function generatedRowId(baseId: string, rowIndex: number): string {
 	return `${baseId}-row${rowIndex + 1}`;
 }
 
+function findUnresolvedParameter(text: ParameterisedText): string | undefined {
+	for (const match of text.template.matchAll(/\{([\w-]+)\}/g)) {
+		const name = match[1];
+		if (
+			name !== undefined &&
+			(!Object.hasOwn(text.parameters, name) ||
+				text.parameters[name] === undefined)
+		) {
+			return name;
+		}
+	}
+
+	return undefined;
+}
+
 export function validateSpecification(specification: Specification): void {
 	const ids = new Set<string>();
 	const examples = specification.rules.flatMap((rule) => rule.examples);
@@ -416,26 +444,188 @@ function materialiseTabularRow(
 	row: Row,
 	rowIndex: number,
 ): Example {
+	const iterationTable: ContentItem = {
+		type: "table",
+		table: table({
+			...(examples.table.caption === undefined
+				? {}
+				: { caption: examples.table.caption }),
+			headings: headingRow.map((cell) =>
+				cell.heading.published === false
+					? unpublished(cell.heading.name)
+					: cell.heading.name,
+			),
+			rows: [row.map((cell) => cell.value)],
+		}),
+	};
+	let content: NonEmptyArray<ContentItem> = [iterationTable];
+	if (examples.outline !== undefined) {
+		const [firstContentItem, ...remainingContentItems] =
+			materialiseOutlineContent(
+				examples.outline,
+				rowParametersFor(headingRow, row, examples.id, rowIndex),
+				examples.id,
+				rowIndex,
+			);
+		content = [firstContentItem, ...remainingContentItems, iterationTable];
+	}
+
 	return {
 		id: generatedRowId(examples.id, rowIndex),
-		content: [
-			{
-				type: "table",
-				table: table({
-					...(examples.table.caption === undefined
-						? {}
-						: { caption: examples.table.caption }),
-					headings: headingRow.map((cell) =>
-						cell.heading.published === false
-							? unpublished(cell.heading.name)
-							: cell.heading.name,
-					),
-					rows: [row.map((cell) => cell.value)],
-				}),
-			},
-		],
+		content,
 		...(examples.associatedData === undefined
 			? {}
 			: { associatedData: examples.associatedData }),
 	};
+}
+
+function rowParametersFor(
+	headingRow: Row,
+	row: Row,
+	exampleId: string,
+	rowIndex: number,
+): Record<string, string> {
+	return Object.fromEntries(
+		headingRow.flatMap((headingCell, columnIndex) => {
+			if (headingCell.heading.published === false) {
+				return [];
+			}
+
+			const cell = row[columnIndex];
+			if (cell === undefined) {
+				throw new Error(
+					`Tabular examples "${exampleId}" table row ${rowIndex + 1} is missing a cell.`,
+				);
+			}
+
+			return [
+				[expandText(headingCell.heading.name), expandText(cell.value)] as const,
+			];
+		}),
+	);
+}
+
+function materialiseOutlineContent(
+	outline: ExampleOutline,
+	rowParameters: Readonly<Record<string, string>>,
+	exampleId: string,
+	rowIndex: number,
+): NonEmptyArray<ContentItem> {
+	const [firstContentItem, ...remainingContentItems] = outline.content;
+
+	return [
+		materialiseOutlineContentItem(
+			firstContentItem,
+			rowParameters,
+			exampleId,
+			rowIndex,
+		),
+		...remainingContentItems.map((item) =>
+			materialiseOutlineContentItem(item, rowParameters, exampleId, rowIndex),
+		),
+	];
+}
+
+function materialiseOutlineContentItem(
+	item: ContentItem,
+	rowParameters: Readonly<Record<string, string>>,
+	exampleId: string,
+	rowIndex: number,
+): ContentItem {
+	if (item.type === "text") {
+		return {
+			type: "text",
+			text: bindRowParameters(item.text, rowParameters, exampleId, rowIndex),
+		};
+	}
+
+	const [headingRow, ...remainingSourceRows] = item.table.rows;
+	const bindRow = (row: Row): Row =>
+		row.map((cell) => ({
+			heading: {
+				...cell.heading,
+				name: bindRowParameters(
+					cell.heading.name,
+					rowParameters,
+					exampleId,
+					rowIndex,
+				),
+			},
+			value: bindRowParameters(cell.value, rowParameters, exampleId, rowIndex),
+		}));
+	const boundRows: NonEmptyArray<Row> = [
+		bindRow(headingRow),
+		...remainingSourceRows.map(bindRow),
+	];
+	const [firstRow, ...remainingBoundRows] = boundRows;
+	const tableRows: NonEmptyArray<Text[]> = [
+		firstRow.map((cell) => cell.value),
+		...remainingBoundRows.map((row) => row.map((cell) => cell.value)),
+	];
+
+	return {
+		type: "table",
+		table: table({
+			...(item.table.caption === undefined
+				? {}
+				: {
+						caption: bindRowParameters(
+							item.table.caption,
+							rowParameters,
+							exampleId,
+							rowIndex,
+						),
+					}),
+			headings: headingRow.map((cell) =>
+				cell.heading.published === false
+					? unpublished(
+							bindRowParameters(
+								cell.heading.name,
+								rowParameters,
+								exampleId,
+								rowIndex,
+							),
+						)
+					: bindRowParameters(
+							cell.heading.name,
+							rowParameters,
+							exampleId,
+							rowIndex,
+						),
+			),
+			rows: tableRows,
+		}),
+	};
+}
+
+function bindRowParameters(
+	text: Text,
+	rowParameters: Readonly<Record<string, string>>,
+	exampleId: string,
+	rowIndex: number,
+): Text {
+	if (typeof text === "string") {
+		return text;
+	}
+
+	for (const name of Object.keys(text.parameters)) {
+		if (Object.hasOwn(rowParameters, name)) {
+			throw new Error(
+				`Tabular examples "${exampleId}" row ${rowIndex + 1} has a parameter collision for "${name}".`,
+			);
+		}
+	}
+
+	const parameters = { ...text.parameters, ...rowParameters };
+	const unresolvedParameter = findUnresolvedParameter({
+		template: text.template,
+		parameters,
+	});
+	if (unresolvedParameter !== undefined) {
+		throw new Error(
+			`Tabular examples "${exampleId}" row ${rowIndex + 1} has an unresolved parameter "${unresolvedParameter}".`,
+		);
+	}
+
+	return { template: text.template, parameters };
 }
