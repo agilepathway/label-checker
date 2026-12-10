@@ -3,8 +3,8 @@ import type {
 	Specification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
-	type TabularExamples,
 	table,
+	tabularExamples,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
 const requestedIncrementRule: Rule = {
@@ -133,7 +133,7 @@ const requiresExistingSemanticVersionTagRule: Rule = {
 	],
 };
 
-const calculatingNextVersionExamples: TabularExamples = {
+const calculatingNextVersionExamples = tabularExamples({
 	id: "calculating-next-version",
 	table: table({
 		headings: ["Starting version", "Increment", "Result"],
@@ -152,7 +152,7 @@ const calculatingNextVersionExamples: TabularExamples = {
 			["v2.4.9", "major", "v3.0.0"],
 		],
 	}),
-};
+});
 
 const calculatingNextVersionRule: Rule = {
 	definition:

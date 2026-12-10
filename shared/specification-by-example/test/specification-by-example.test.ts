@@ -9,6 +9,7 @@ import {
 	type Example,
 	expandText,
 	hasColumn,
+	isTabularExamples,
 	materialiseExamples,
 	type ParameterisedText,
 	type Row,
@@ -18,9 +19,9 @@ import {
 	soleTable,
 	soleText,
 	type Table,
-	type TabularExamples,
 	table,
 	tableAt,
+	tabularExamples,
 	textAt,
 	unpublished,
 	validateSpecification,
@@ -119,17 +120,17 @@ test("materialiseExamples expands tabular rows while preserving table metadata",
 			["v1.0.1", "case-two", "v1.0.2"],
 		],
 	});
-	const tabularExamples: TabularExamples = {
+	const tabularExample = tabularExamples({
 		id: "version-outcomes",
 		table: sourceTable,
 		associatedData,
-	};
+	});
 	const specification: Specification = {
 		title: "Specification",
 		rules: [
 			{
 				definition: "Rule",
-				examples: [example, tabularExamples],
+				examples: [example, tabularExample],
 			},
 		],
 	};
@@ -164,12 +165,35 @@ test("materialiseExamples expands tabular rows while preserving table metadata",
 	assert.equal(sourceTable.rows.length, 2);
 });
 
+test("an ordinary example with an incidental table property stays ordinary", () => {
+	const sourceTable = table({ headings: ["Unused"], rows: [["top-level"]] });
+	const ordinaryExample: Example & { table: Table } = {
+		id: "ordinary-with-table-property",
+		content: [{ type: "text", text: "Ordinary content" }],
+		table: sourceTable,
+	};
+	const specification: Specification = {
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [ordinaryExample] }],
+	};
+
+	assert.equal(isTabularExamples(ordinaryExample), false);
+	assert.doesNotThrow(() => validateSpecification(specification));
+	assert.equal(materialiseExamples(specification)[0], ordinaryExample);
+	assert.equal(materialiseExamples(specification)[0].content[0].type, "text");
+	assert.match(renderSpecification(specification), /Ordinary content/);
+	assert.doesNotMatch(renderSpecification(specification), /top-level/);
+});
+
 test("validateSpecification rejects collisions across explicit and generated IDs", () => {
-	const tabularExample = (id: string): TabularExamples => ({
-		id,
-		table: table({ headings: ["Value"], rows: [["one"]] }),
-	});
-	const assertCollision = (examples: (Example | TabularExamples)[]): void => {
+	const tabularExample = (id: string): ReturnType<typeof tabularExamples> =>
+		tabularExamples({
+			id,
+			table: table({ headings: ["Value"], rows: [["one"]] }),
+		});
+	const assertCollision = (
+		examples: (Example | ReturnType<typeof tabularExamples>)[],
+	): void => {
 		assert.throws(
 			() =>
 				validateSpecification({
@@ -194,12 +218,82 @@ test("validateSpecification rejects collisions across explicit and generated IDs
 	]);
 });
 
+test("validateSpecification reserves tabular base-ID prefixes", () => {
+	const tabularExample = tabularExamples({
+		id: "calculating-next-version",
+		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+	});
+	const ordinary = (id: string): Example => ({
+		id,
+		content: [{ type: "text", text: "ordinary" }],
+	});
+
+	for (const id of [
+		"calculating-next-version-row13",
+		"calculating-next-version-rowboat",
+		"calculating-next-version-extra",
+	]) {
+		for (const examples of [
+			[ordinary(id), tabularExample],
+			[tabularExample, ordinary(id)],
+		]) {
+			assert.throws(
+				() =>
+					validateSpecification({
+						title: "Specification",
+						rules: [{ definition: "Rule", examples }],
+					}),
+				{ message: /conflicts with tabular examples ID prefix/ },
+			);
+		}
+	}
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [
+					{
+						definition: "Rule",
+						examples: [
+							tabularExamples({
+								id: "calculating-next-version-extra",
+								table: table({ headings: ["Value"], rows: [["one"]] }),
+							}),
+							tabularExample,
+						],
+					},
+				],
+			}),
+		{ message: /conflicts with tabular examples ID prefix/ },
+	);
+
+	assert.doesNotThrow(() =>
+		validateSpecification({
+			title: "Specification",
+			rules: [
+				{
+					definition: "Rule",
+					examples: [tabularExample, ordinary("unrelated-row13")],
+				},
+			],
+		}),
+	);
+	assert.deepEqual(
+		materialiseExamples({
+			title: "Specification",
+			rules: [{ definition: "Rule", examples: [tabularExample] }],
+		}).map((item) => item.id),
+		["calculating-next-version-row1", "calculating-next-version-row2"],
+	);
+});
+
 test("validateSpecification rejects structurally invalid tabular examples", () => {
-	const invalidTabularExamples: TabularExamples = {
+	const invalidTabularExamples = tabularExamples({
 		id: "invalid",
-		// @ts-expect-error Table values must be constructed with table().
-		table: { rows: [] },
-	};
+		table: table({ headings: ["Heading"], rows: [["value"]] }),
+	});
+	Reflect.set(invalidTabularExamples, "table", { rows: [] });
 
 	assert.throws(
 		() =>

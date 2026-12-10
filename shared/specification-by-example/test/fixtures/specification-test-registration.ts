@@ -4,7 +4,11 @@ import type {
 	Example,
 	Specification,
 } from "../../src/specification-by-example.ts";
-import { soleTable, table } from "../../src/specification-by-example.ts";
+import {
+	soleTable,
+	table,
+	tabularExamples,
+} from "../../src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../src/specification-test-registration.ts";
 
 function createExample(id: string): Example {
@@ -28,13 +32,13 @@ const specification: Specification = {
 			definition: "First rule",
 			examples: [
 				createExample("first-example"),
-				{
+				tabularExamples({
 					id: "tabular-example",
 					table: table({
 						headings: ["Value"],
 						rows: [["first row"], ["second row"]],
 					}),
-				},
+				}),
 				createExample("second-example"),
 			],
 		},

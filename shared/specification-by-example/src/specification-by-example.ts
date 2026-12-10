@@ -53,11 +53,30 @@ export type Example = {
 	associatedData?: Record<string, unknown>;
 };
 
+const tabularExamplesBrand: unique symbol = Symbol("tabular examples");
+
 export type TabularExamples = {
+	readonly [tabularExamplesBrand]: true;
 	id: string;
 	table: Table;
 	associatedData?: Record<string, unknown>;
 };
+
+export type TabularExamplesInput = {
+	id: string;
+	table: Table;
+	associatedData?: Record<string, unknown>;
+};
+
+export function tabularExamples(input: TabularExamplesInput): TabularExamples {
+	return { ...input, [tabularExamplesBrand]: true };
+}
+
+export function isTabularExamples(
+	example: Example | TabularExamples,
+): example is TabularExamples {
+	return tabularExamplesBrand in example;
+}
 
 export type Rule = {
 	definition: string;
@@ -301,21 +320,26 @@ function addUniqueId(ids: Set<string>, id: string): void {
 	ids.add(id);
 }
 
+function generatedRowId(baseId: string, rowIndex: number): string {
+	return `${baseId}-row${rowIndex + 1}`;
+}
+
 export function validateSpecification(specification: Specification): void {
 	const ids = new Set<string>();
-
-	for (const rule of specification.rules) {
-		for (const example of rule.examples) {
-			validateExampleIdentity(example, ids);
-		}
+	const examples = specification.rules.flatMap((rule) => rule.examples);
+	const tabularExamples = examples.filter(isTabularExamples);
+	for (const example of examples) {
+		validateExampleIdentity(example, ids);
 	}
+
+	validateTabularIdPrefixes(specification, tabularExamples);
 }
 
 function validateExampleIdentity(
 	example: Example | TabularExamples,
 	ids: Set<string>,
 ): void {
-	if (!("table" in example)) {
+	if (!(tabularExamplesBrand in example)) {
 		addUniqueId(ids, example.id);
 		return;
 	}
@@ -323,8 +347,32 @@ function validateExampleIdentity(
 	const rows = assertValidTabularExamples(example);
 	addUniqueId(ids, example.id);
 	for (const [rowIndex] of rows.entries()) {
-		addUniqueId(ids, `${example.id}-row${rowIndex + 1}`);
+		addUniqueId(ids, generatedRowId(example.id, rowIndex));
 	}
+}
+
+function validateTabularIdPrefixes(
+	specification: Specification,
+	tabularExamples: readonly TabularExamples[],
+): void {
+	const identities = specification.rules.flatMap((rule) => rule.examples);
+	for (const tabularExample of tabularExamples) {
+		const conflictingIdentity = identities.find((identity) =>
+			conflictsWithTabularPrefix(identity, tabularExample.id),
+		);
+		if (conflictingIdentity !== undefined) {
+			throw new Error(
+				`Example ID "${conflictingIdentity.id}" conflicts with tabular examples ID prefix "${tabularExample.id}".`,
+			);
+		}
+	}
+}
+
+function conflictsWithTabularPrefix(
+	example: Example | TabularExamples,
+	baseId: string,
+): boolean {
+	return example.id !== baseId && example.id.startsWith(baseId);
 }
 
 export function assertUniqueExampleIds(specification: Specification): void {
@@ -340,7 +388,7 @@ export function materialiseExamples(specification: Specification): Example[] {
 }
 
 function materialiseExample(example: Example | TabularExamples): Example[] {
-	if (!("table" in example)) {
+	if (!(tabularExamplesBrand in example)) {
 		return [example];
 	}
 
@@ -363,7 +411,7 @@ function materialiseTabularRow(
 	rowIndex: number,
 ): Example {
 	return {
-		id: `${examples.id}-row${rowIndex + 1}`,
+		id: generatedRowId(examples.id, rowIndex),
 		content: [
 			{
 				type: "table",

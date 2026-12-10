@@ -5,7 +5,11 @@ import type {
 	ContentItem,
 	Specification,
 } from "../src/specification-by-example.ts";
-import { table, unpublished } from "../src/specification-by-example.ts";
+import {
+	table,
+	tabularExamples,
+	unpublished,
+} from "../src/specification-by-example.ts";
 
 test("renderSpecification expands parameterised text", () => {
 	const specification: Specification = {
@@ -218,7 +222,7 @@ test("renderSpecification renders tabular examples as one source table", () => {
 			{
 				definition: "The rule.",
 				examples: [
-					{
+					tabularExamples({
 						id: "row-wise",
 						table: table({
 							caption: "Outcomes",
@@ -228,7 +232,7 @@ test("renderSpecification renders tabular examples as one source table", () => {
 								["two", "second"],
 							],
 						}),
-					},
+					}),
 				],
 			},
 		],

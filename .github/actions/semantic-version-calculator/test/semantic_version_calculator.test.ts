@@ -76,7 +76,7 @@ test("retrieves tags across GitHub API pages", async () => {
 });
 
 async function runCalculatorExample(example: Example): Promise<void> {
-	if (/^calculating-next-version-row\d+$/.test(example.id)) {
+	if (example.id.startsWith("calculating-next-version")) {
 		const [row] = soleTable(example).rows;
 		if (row === undefined) {
 			throw new Error(`Example "${example.id}" has no table row.`);

@@ -5,7 +5,7 @@ import type {
 	Table,
 	TabularExamples,
 } from "./specification-by-example.ts";
-import { expandText } from "./specification-by-example.ts";
+import { expandText, isTabularExamples } from "./specification-by-example.ts";
 
 function escapePipes(value: string): string {
 	return value.replaceAll("|", "\\|");
@@ -60,7 +60,7 @@ function renderRule(rule: Rule): string {
 		"## Rule",
 		rule.definition,
 		...rule.examples.map((example) =>
-			"table" in example
+			isTabularExamples(example)
 				? renderTabularExamples(example)
 				: renderExample(example),
 		),
