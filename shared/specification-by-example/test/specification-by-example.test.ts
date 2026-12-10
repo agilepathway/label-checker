@@ -7,6 +7,7 @@ import {
 	cellAt,
 	cellAtAnyOf,
 	type Example,
+	type ExampleOutline,
 	expandText,
 	hasColumn,
 	isTabularExamples,
@@ -576,6 +577,55 @@ test("Table requires factory construction and is readonly", () => {
 		validated.rows[0][0].heading.name = "changed";
 	};
 	void verifyReadonlyTypes;
+});
+
+test("tabularExamples retains an ordered mixed-content outline", () => {
+	const iterationTable = table({
+		headings: ["Input"],
+		rows: [["row value"]],
+	});
+	const outline: ExampleOutline = {
+		content: [
+			{
+				type: "text",
+				text: {
+					template: "A {value}",
+					parameters: { value: "parameterised" },
+				},
+			},
+			{
+				type: "table",
+				table: table({
+					caption: "Collective values",
+					headings: ["Heading"],
+					rows: [["outline value"]],
+				}),
+			},
+			{ type: "text", text: "Final text" },
+		],
+	};
+	const associatedData = { source: "shared" };
+
+	const result = tabularExamples({
+		id: "tabular-example",
+		table: iterationTable,
+		outline,
+		associatedData,
+	});
+
+	assert.equal(result.outline, outline);
+	assert.equal(result.table, iterationTable);
+	assert.equal(result.associatedData, associatedData);
+	assert.deepEqual(result.outline?.content, outline.content);
+});
+
+test("tabularExamples can be constructed without an outline", () => {
+	const result = tabularExamples({
+		id: "tabular-example",
+		table: table({ headings: ["Input"], rows: [["row value"]] }),
+	});
+
+	assert.equal("outline" in result, false);
 });
 
 test("ParameterisedText properties and parameters are readonly", () => {
