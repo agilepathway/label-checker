@@ -38,31 +38,26 @@ const requestedIncrementRule: Rule = {
 	definition:
 		"The consumer must provide exactly one semantic version increment: `major`, `minor` or `patch`. The value is case-insensitive.",
 	examples: [
-		{
+		tabularExamples({
 			id: "requested-increment-values",
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Input", "Outcome"],
-						rows: [
-							["major", "Accepted"],
-							["minor", "Accepted"],
-							["patch", "Accepted"],
-							["MAJOR", "Accepted"],
-							["Minor", "Accepted"],
-							["PATCH", "Accepted"],
-							["banana", "Error"],
-							["v-major", "Error"],
-							["semver-minor", "Error"],
-							["patch-version", "Error"],
-							["Empty string", "Error"],
-							["Missing input", "Error"],
-						],
-					}),
-				},
-			],
-		},
+			table: table({
+				headings: ["Input", "Outcome"],
+				rows: [
+					["major", "Accepted"],
+					["minor", "Accepted"],
+					["patch", "Accepted"],
+					["MAJOR", "Accepted"],
+					["Minor", "Accepted"],
+					["PATCH", "Accepted"],
+					["banana", "Error"],
+					["v-major", "Error"],
+					["semver-minor", "Error"],
+					["patch-version", "Error"],
+					["Empty string", "Error"],
+					["Missing input", "Error"],
+				],
+			}),
+		}),
 	],
 };
 
@@ -76,32 +71,27 @@ const highestExistingSemanticVersionTagRule: Rule = {
 	definition:
 		"The version increment is applied against the highest valid existing semantic version tag in the repository.",
 	examples: [
-		{
+		tabularExamples({
 			id: "highest-existing-semantic-version-tag",
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: [
-							"Existing tags",
-							"Highest existing semantic version tag",
-							"Notes",
-						],
-						rows: [
-							["v2.0.0, v2.0.1, v2.1.0", "v2.1.0", ""],
-							["v2.1.0, v2.0.9, v2.1.1", "v2.1.1", ""],
-							["v3.0.0, v2.9.9, v3.0.1", "v3.0.1", ""],
-							["v2.10.0, v2.9.0, v2.8.0", "v2.10.0", ""],
-							[
-								"v2.4.9, v2.4.10, 2.5.0",
-								"v2.4.10",
-								"2.5.0 is ignored because it is not a valid semantic version tag.",
-							],
-						],
-					}),
-				},
-			],
-		},
+			table: table({
+				headings: [
+					"Existing tags",
+					"Highest existing semantic version tag",
+					"Notes",
+				],
+				rows: [
+					["v2.0.0, v2.0.1, v2.1.0", "v2.1.0", ""],
+					["v2.1.0, v2.0.9, v2.1.1", "v2.1.1", ""],
+					["v3.0.0, v2.9.9, v3.0.1", "v3.0.1", ""],
+					["v2.10.0, v2.9.0, v2.8.0", "v2.10.0", ""],
+					[
+						"v2.4.9, v2.4.10, 2.5.0",
+						"v2.4.10",
+						"2.5.0 is ignored because it is not a valid semantic version tag.",
+					],
+				],
+			}),
+		}),
 	],
 };
 
