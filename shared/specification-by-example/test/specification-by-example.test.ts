@@ -223,6 +223,10 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 		id: "calculating-next-version",
 		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
 	});
+	const longerTabularExample = tabularExamples({
+		id: "calculating-next-version-extra",
+		table: table({ headings: ["Value"], rows: [["one"]] }),
+	});
 	const ordinary = (id: string): Example => ({
 		id,
 		content: [{ type: "text", text: "ordinary" }],
@@ -248,25 +252,49 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 		}
 	}
 
-	assert.throws(
-		() =>
-			validateSpecification({
-				title: "Specification",
-				rules: [
-					{
-						definition: "Rule",
-						examples: [
-							tabularExamples({
-								id: "calculating-next-version-extra",
-								table: table({ headings: ["Value"], rows: [["one"]] }),
-							}),
-							tabularExample,
-						],
-					},
-				],
-			}),
-		{ message: /conflicts with tabular examples ID prefix/ },
-	);
+	for (const examples of [
+		[tabularExample, longerTabularExample],
+		[longerTabularExample, tabularExample],
+	]) {
+		assert.throws(
+			() =>
+				validateSpecification({
+					title: "Specification",
+					rules: [{ definition: "Rule", examples }],
+				}),
+			{ message: /conflicts with tabular examples ID prefix/ },
+		);
+	}
+
+	for (const rules of [
+		[
+			{ definition: "First", examples: [tabularExample] },
+			{ definition: "Second", examples: [longerTabularExample] },
+		],
+		[
+			{ definition: "First", examples: [longerTabularExample] },
+			{ definition: "Second", examples: [tabularExample] },
+		],
+		[
+			{ definition: "First", examples: [tabularExample] },
+			{
+				definition: "Second",
+				examples: [ordinary("calculating-next-version-extra")],
+			},
+		],
+		[
+			{
+				definition: "First",
+				examples: [ordinary("calculating-next-version-extra")],
+			},
+			{ definition: "Second", examples: [tabularExample] },
+		],
+	]) {
+		assert.throws(
+			() => validateSpecification({ title: "Specification", rules }),
+			{ message: /conflicts with tabular examples ID prefix/ },
+		);
+	}
 
 	assert.doesNotThrow(() =>
 		validateSpecification({
