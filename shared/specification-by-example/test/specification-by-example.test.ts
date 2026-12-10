@@ -9,6 +9,7 @@ import {
 	type Example,
 	expandText,
 	hasColumn,
+	materialiseExamples,
 	type ParameterisedText,
 	type Row,
 	rawCellAt,
@@ -17,10 +18,12 @@ import {
 	soleTable,
 	soleText,
 	type Table,
+	type TabularExamples,
 	table,
 	tableAt,
 	textAt,
 	unpublished,
+	validateSpecification,
 } from "../src/specification-by-example.ts";
 
 const example: Example = {
@@ -103,6 +106,111 @@ test("assertUniqueExampleIds rejects duplicate IDs", () => {
 				],
 			}),
 		{ message: "Duplicate example ID: sample" },
+	);
+});
+
+test("materialiseExamples expands tabular rows while preserving table metadata", () => {
+	const associatedData = { source: "shared" };
+	const sourceTable = table({
+		caption: "Version outcomes",
+		headings: ["Starting version", unpublished("Internal key"), "Result"],
+		rows: [
+			["v1.0.0", "case-one", "v1.0.1"],
+			["v1.0.1", "case-two", "v1.0.2"],
+		],
+	});
+	const tabularExamples: TabularExamples = {
+		id: "version-outcomes",
+		table: sourceTable,
+		associatedData,
+	};
+	const specification: Specification = {
+		title: "Specification",
+		rules: [
+			{
+				definition: "Rule",
+				examples: [example, tabularExamples],
+			},
+		],
+	};
+
+	const materialised = materialiseExamples(specification);
+
+	assert.deepEqual(
+		materialised.map((item) => item.id),
+		["sample", "version-outcomes-row1", "version-outcomes-row2"],
+	);
+	assert.equal(materialised[0], example);
+	const [firstExample, secondExample] = materialised.slice(1);
+	assert.ok(firstExample);
+	assert.ok(secondExample);
+	assert.equal(firstExample.associatedData, associatedData);
+	assert.equal(secondExample.associatedData, associatedData);
+	assert.deepEqual(tableAt(firstExample, 0).rows, [
+		[
+			{ heading: { name: "Starting version" }, value: "v1.0.0" },
+			{
+				heading: { name: "Internal key", published: false },
+				value: "case-one",
+			},
+			{ heading: { name: "Result" }, value: "v1.0.1" },
+		],
+	]);
+	assert.equal(tableAt(firstExample, 0).caption, "Version outcomes");
+	assert.deepEqual(
+		tableAt(secondExample, 0).rows[0].map((cell) => cell.value),
+		["v1.0.1", "case-two", "v1.0.2"],
+	);
+	assert.equal(sourceTable.rows.length, 2);
+});
+
+test("validateSpecification rejects collisions across explicit and generated IDs", () => {
+	const tabularExample = (id: string): TabularExamples => ({
+		id,
+		table: table({ headings: ["Value"], rows: [["one"]] }),
+	});
+	const assertCollision = (examples: (Example | TabularExamples)[]): void => {
+		assert.throws(
+			() =>
+				validateSpecification({
+					title: "Specification",
+					rules: [{ definition: "Rule", examples }],
+				}),
+			{ message: "Duplicate example ID: duplicate-row1" },
+		);
+	};
+
+	assertCollision([
+		tabularExample("duplicate"),
+		{ ...example, id: "duplicate-row1" },
+	]);
+	assertCollision([
+		{ ...example, id: "duplicate-row1" },
+		tabularExample("duplicate"),
+	]);
+	assertCollision([
+		tabularExample("duplicate"),
+		tabularExample("duplicate-row1"),
+	]);
+});
+
+test("validateSpecification rejects structurally invalid tabular examples", () => {
+	const invalidTabularExamples: TabularExamples = {
+		id: "invalid",
+		// @ts-expect-error Table values must be constructed with table().
+		table: { rows: [] },
+	};
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [invalidTabularExamples] }],
+			}),
+		{
+			message:
+				'Tabular examples "invalid" must contain a table with at least one row.',
+		},
 	);
 });
 
