@@ -7,10 +7,13 @@ import type {
 	ParameterisedText,
 	Rule,
 	Specification,
+	TabularExamples,
 	Text,
 } from "../shared/specification-by-example/src/specification-by-example.ts";
 import {
+	soleTable,
 	table,
+	tabularExamples,
 	unpublished,
 } from "../shared/specification-by-example/src/specification-by-example.ts";
 
@@ -85,6 +88,16 @@ function executableExample({
 			},
 		],
 	};
+}
+
+function tabularExecutableExample(example: Example): TabularExamples {
+	return tabularExamples({
+		id: example.id,
+		table: soleTable(example),
+		...(example.associatedData === undefined
+			? {}
+			: { associatedData: example.associatedData }),
+	});
 }
 
 function criterion(
@@ -184,7 +197,7 @@ export const labelCheckerSpecification: Specification = {
 			definition:
 				"A pull request must not have any of the labels specified by `none_of`.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "none_of_major_minor_patch",
 					...executableExample({
 						headings: ["Criterion", "Labels on the pull request", "Outcome"],
@@ -223,14 +236,14 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 		{
 			definition:
 				"A pull request must have exactly one of the labels specified by `one_of`.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "one_of_major_minor_patch",
 					...executableExample({
 						headings: ["Criterion", "Labels on the pull request", "Outcome"],
@@ -269,14 +282,14 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 		{
 			definition:
 				"A pull request must have all of the labels specified by `all_of`.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "all_of_major_minor_patch",
 					...executableExample({
 						headings: ["Criterion", "Labels on the pull request", "Outcome"],
@@ -315,14 +328,14 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 		{
 			definition:
 				"A pull request must have at least one of the labels specified by `any_of`.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "any_of_major_minor_patch",
 					...executableExample({
 						headings: ["Criterion", "Labels on the pull request", "Outcome"],
@@ -361,14 +374,14 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 		{
 			definition:
 				"The label checker can check for labels that start with a given prefix.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "none_of_type_prefix",
 					...executableExample({
 						prefixMode: true,
@@ -420,8 +433,8 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
-				{
+				}),
+				tabularExecutableExample({
 					id: "one_of_type_prefix",
 					...executableExample({
 						prefixMode: true,
@@ -473,8 +486,8 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
-				{
+				}),
+				tabularExecutableExample({
 					id: "any_of_type_prefix",
 					...executableExample({
 						prefixMode: true,
@@ -526,7 +539,7 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 		{
@@ -560,7 +573,7 @@ export const labelCheckerSpecification: Specification = {
 		{
 			definition: "Each prefix check can specify only one prefix.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "multiple_prefixes_per_check",
 					...executableExample({
 						prefixMode: true,
@@ -604,7 +617,7 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 		{
@@ -647,7 +660,7 @@ export const labelCheckerSpecification: Specification = {
 		{
 			definition: "The label checker can combine multiple checks together.",
 			examples: [
-				{
+				tabularExecutableExample({
 					id: "two_checks_combined",
 					...executableExample({
 						caption: "2 checks combined:",
@@ -724,8 +737,8 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
-				{
+				}),
+				tabularExecutableExample({
 					id: "three_checks_combined",
 					...executableExample({
 						caption: "3 checks combined:",
@@ -813,8 +826,8 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
-				{
+				}),
+				tabularExecutableExample({
 					id: "four_checks_combined",
 					...executableExample({
 						caption: "4 checks combined:",
@@ -913,7 +926,7 @@ export const labelCheckerSpecification: Specification = {
 							},
 						],
 					}),
-				},
+				}),
 			],
 		},
 	],
@@ -979,57 +992,60 @@ const oneTypePrefixCriterion = criterion(
 	"Exactly one",
 );
 
-const matchedLabelsPrefixExample = executableExample({
-	prefixMode: true,
-	includeMatchedLabels: true,
-	caption: "Prefix matches",
-	headings: ["Criterion", "Labels on the pull request", "Outcome"],
-	rows: [
-		{
-			pullRequestNumber: 5,
-			values: [oneTypePrefixCriterion, "type:fix", "Success"],
-			expected: {
-				stdout:
-					"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'type:', and found 1: 'type:fix'\n",
-				stderr: "",
-				matchedLabels: ["type:fix"],
+const matchedLabelsPrefixExample = tabularExecutableExample({
+	id: "matched_labels_prefix_criteria",
+	...executableExample({
+		prefixMode: true,
+		includeMatchedLabels: true,
+		caption: "Prefix matches",
+		headings: ["Criterion", "Labels on the pull request", "Outcome"],
+		rows: [
+			{
+				pullRequestNumber: 5,
+				values: [oneTypePrefixCriterion, "type:fix", "Success"],
+				expected: {
+					stdout:
+						"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'type:', and found 1: 'type:fix'\n",
+					stderr: "",
+					matchedLabels: ["type:fix"],
+				},
 			},
-		},
-		{
-			pullRequestNumber: 6,
-			values: [oneTypePrefixCriterion, "type:fix, type:feature", "Failure"],
-			expected: {
-				stdout: "Checking GitHub labels ...\n",
-				stderr:
-					"::error:: Label check failed: required 1 prefixed with 'type:', but found 2: 'type:fix', 'type:feature'\n",
-				matchedLabels: ["type:fix", "type:feature"],
+			{
+				pullRequestNumber: 6,
+				values: [oneTypePrefixCriterion, "type:fix, type:feature", "Failure"],
+				expected: {
+					stdout: "Checking GitHub labels ...\n",
+					stderr:
+						"::error:: Label check failed: required 1 prefixed with 'type:', but found 2: 'type:fix', 'type:feature'\n",
+					matchedLabels: ["type:fix", "type:feature"],
+				},
 			},
-		},
-		{
-			pullRequestNumber: 9,
-			values: [
-				oneTypePrefixCriterion,
-				"documentation, type:feature",
-				"Success",
-			],
-			expected: {
-				stdout:
-					"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'type:', and found 1: 'type:feature'\n",
-				stderr: "",
-				matchedLabels: ["type:feature"],
+			{
+				pullRequestNumber: 9,
+				values: [
+					oneTypePrefixCriterion,
+					"documentation, type:feature",
+					"Success",
+				],
+				expected: {
+					stdout:
+						"Checking GitHub labels ...\nLabel check successful: required 1 prefixed with 'type:', and found 1: 'type:feature'\n",
+					stderr: "",
+					matchedLabels: ["type:feature"],
+				},
 			},
-		},
-		{
-			pullRequestNumber: 4,
-			values: [oneTypePrefixCriterion, "major, minor, patch", "Failure"],
-			expected: {
-				stdout: "Checking GitHub labels ...\n",
-				stderr:
-					"::error:: Label check failed: required 1 prefixed with 'type:', but found 0.\n",
-				matchedLabels: [],
+			{
+				pullRequestNumber: 4,
+				values: [oneTypePrefixCriterion, "major, minor, patch", "Failure"],
+				expected: {
+					stdout: "Checking GitHub labels ...\n",
+					stderr:
+						"::error:: Label check failed: required 1 prefixed with 'type:', but found 0.\n",
+					matchedLabels: [],
+				},
 			},
-		},
-	],
+		],
+	}),
 });
 
 const matchedLabelsRules: Rule[] = [
@@ -1037,7 +1053,7 @@ const matchedLabelsRules: Rule[] = [
 		definition:
 			"Upon completion of a label check run on a pull request, the label checker provides consumers with the names of the labels on the pull request that matched any of the labels or prefixes specified in its criteria (regardless of whether each criterion was met successfully or not).",
 		examples: [
-			{
+			tabularExecutableExample({
 				id: "matched_labels_exact_criteria",
 				...executableExample({
 					includeMatchedLabels: true,
@@ -1114,12 +1130,9 @@ const matchedLabelsRules: Rule[] = [
 						},
 					],
 				}),
-			},
-			{
-				id: "matched_labels_prefix_criteria",
-				...matchedLabelsPrefixExample,
-			},
-			{
+			}),
+			matchedLabelsPrefixExample,
+			tabularExecutableExample({
 				id: "matched_labels_multiple_criteria",
 				...executableExample({
 					includeMatchedLabels: true,
@@ -1195,7 +1208,7 @@ const matchedLabelsRules: Rule[] = [
 						},
 					],
 				}),
-			},
+			}),
 		],
 	},
 ];
