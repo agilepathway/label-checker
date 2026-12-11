@@ -171,11 +171,25 @@ test("materialiseExamples binds published row values throughout an outline", () 
 		template: "Apply {increment-name} by {increment}",
 		parameters: { source: "outline" },
 	};
-	const outlineTable = table({
+	// This is the unmaterialised outline shape; row-bound headings are not
+	// constructible through table(), which validates headings eagerly.
+	// @ts-expect-error Materialisation validates the outline after binding.
+	const outlineTable: Table = {
 		caption: { template: "Results for {increment-name}", parameters: {} },
-		headings: [{ template: "Expected {increment-name}", parameters: {} }],
-		rows: [[{ template: "Use {increment}", parameters: {} }]],
-	});
+		rows: [
+			[
+				{
+					heading: {
+						name: {
+							template: "Expected {increment-name}",
+							parameters: {},
+						},
+					},
+					value: { template: "Use {increment}", parameters: {} },
+				},
+			],
+		],
+	};
 	const outline: ExampleOutline = {
 		content: [
 			{ type: "text", text: outlineText },

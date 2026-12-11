@@ -493,15 +493,10 @@ test("renderSpecification rejects unknown placeholders in table headers and cell
 
 	assert.throws(
 		() =>
-			renderSpecification(
-				tableSpecification({
-					type: "table",
-					table: table({
-						headings: [{ template: "{missing}", parameters: {} }],
-						rows: [["value"]],
-					}),
-				}),
-			),
+			table({
+				headings: [{ template: "{missing}", parameters: {} }],
+				rows: [["value"]],
+			}),
 		{ message: "Unknown example placeholder: {missing}" },
 	);
 

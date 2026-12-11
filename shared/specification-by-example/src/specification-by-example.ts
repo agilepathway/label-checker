@@ -175,16 +175,7 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 }
 
 function assertUniqueTableHeadings(headings: Heading[]): void {
-	const expandedHeadings = headings.flatMap((heading) => {
-		if (
-			typeof heading.name !== "string" &&
-			findUnresolvedParameter(heading.name) !== undefined
-		) {
-			return [];
-		}
-
-		return [expandText(heading.name)];
-	});
+	const expandedHeadings = headings.map((heading) => expandText(heading.name));
 	const uniqueHeadingKeys = expandedHeadings.map((heading) =>
 		heading.toLowerCase(),
 	);
