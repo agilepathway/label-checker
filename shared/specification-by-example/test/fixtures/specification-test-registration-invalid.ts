@@ -41,8 +41,10 @@ assert.throws(
 			Promise.resolve(),
 		),
 	{
-		message:
-			'Tabular examples "unresolved-outline" row 1 has an unresolved parameter "missing".',
+		message: [
+			"Specification validation failed:",
+			'- Tabular examples "unresolved-outline" source row 1 outline text item 1 has an unresolved parameter "missing".',
+		].join("\n"),
 	},
 );
 

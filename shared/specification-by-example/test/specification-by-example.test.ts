@@ -349,8 +349,10 @@ test("materialiseTabularExamples reports outline parameter collisions, including
 				rules: [{ definition: "Rule", examples: [tabularExample] }],
 			}),
 		{
-			message:
-				'Tabular examples "colliding-outline" row 1 has a parameter collision for "unused".',
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "colliding-outline" source row 1 outline text item 1 has a parameter collision for "unused".',
+			].join("\n"),
 		},
 	);
 });
@@ -376,8 +378,10 @@ test("materialiseTabularExamples reports unresolved outline placeholders with ro
 				rules: [{ definition: "Rule", examples: [tabularExample] }],
 			}),
 		{
-			message:
-				'Tabular examples "unresolved-outline" row 1 has an unresolved parameter "Increment-name".',
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "unresolved-outline" source row 1 outline text item 1 has an unresolved parameter "Increment-name".',
+			].join("\n"),
 		},
 	);
 });
@@ -591,10 +595,10 @@ test("validateSpecification validates ordinary table headings and collects failu
 			}),
 		{
 			message: [
-				"Specification has invalid table headings:",
-				'- Example "heading-errors" ordinary example table 1 heading 1 has unresolved parameter "parameter".',
+				"Specification validation failed:",
+				'- Example "heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "parameter".',
 				'- Example "heading-errors" ordinary example table 1 has duplicate expanded heading "name" at positions 2 and 3.',
-				'- Example "heading-errors" ordinary example table 2 heading 1 has unresolved parameter "other".',
+				'- Example "heading-errors" ordinary example table 2 heading 1 has an unresolved parameter "other".',
 			].join("\n"),
 		},
 	);
@@ -609,7 +613,10 @@ test("validateSpecification checks source iteration headings, including unpublis
 				unpublished({ template: "Internal {missing}", parameters: {} }),
 				unpublished({ template: "{value}", parameters: { value: "VALUE" } }),
 			],
-			rows: [["one", "two", "three"]],
+			rows: [
+				["one", "two", "three"],
+				["four", "five", "six"],
+			],
 		}),
 	});
 
@@ -621,8 +628,8 @@ test("validateSpecification checks source iteration headings, including unpublis
 			}),
 		{
 			message: [
-				"Specification has invalid table headings:",
-				'- Tabular examples "source-headings" source iteration table heading 2 has unresolved parameter "missing".',
+				"Specification validation failed:",
+				'- Tabular examples "source-headings" source iteration table heading 2 has an unresolved parameter "missing".',
 				'- Tabular examples "source-headings" source iteration table has duplicate expanded heading "VALUE" at positions 1 and 3.',
 			].join("\n"),
 		},
@@ -660,8 +667,8 @@ test("validateSpecification checks outline headings after binding published row 
 			}),
 		{
 			message: [
-				"Specification has invalid table headings:",
-				'- Tabular examples "bound-headings" outline table 1 source row 1 has duplicate expanded heading "expected MAJOR" at positions 1 and 2.',
+				"Specification validation failed:",
+				'- Tabular examples "bound-headings" source row 1 outline table 1 has duplicate expanded heading "expected MAJOR" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
@@ -692,8 +699,143 @@ test("validateSpecification reports unresolved outline headings after row bindin
 			}),
 		{
 			message: [
-				"Specification has invalid table headings:",
-				'- Tabular examples "unresolved-bound-heading" outline table 1 source row 1 heading 1 has unresolved parameter "missing".',
+				"Specification validation failed:",
+				'- Tabular examples "unresolved-bound-heading" source row 1 outline table 1 heading 1 has an unresolved parameter "missing".',
+			].join("\n"),
+		},
+	);
+});
+
+test("invalid source headings do not suppress independent outline heading checks", () => {
+	const tabularExample = tabularExamples({
+		id: "unknown-source-heading",
+		table: table({
+			headings: ["Value", { template: "{unknown-column}", parameters: {} }],
+			rows: [["one", "two"]],
+		}),
+		outline: {
+			content: [
+				{
+					type: "table",
+					table: table({
+						headings: [
+							"Literal",
+							"literal",
+							{
+								template: "{possibly-supplied}",
+								parameters: { "possibly-supplied": "literal" },
+							},
+						],
+						rows: [["one", "two", "three"]],
+					}),
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "unknown-source-heading" source iteration table heading 2 has an unresolved parameter "unknown-column".',
+				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 2.',
+			].join("\n"),
+		},
+	);
+});
+
+test("partial row bindings retain known names and validate independent headings", () => {
+	const tabularExample = tabularExamples({
+		id: "partial-row-bindings",
+		table: table({
+			headings: ["kind", "other"],
+			rows: [[{ template: "{missing-value}", parameters: {} }, "available"]],
+		}),
+		outline: {
+			content: [
+				{
+					type: "text",
+					text: {
+						template: "No placeholder",
+						parameters: { kind: "authored" },
+					},
+				},
+				{
+					type: "table",
+					table: table({
+						headings: [
+							{ template: "Expected {kind}", parameters: {} },
+							"Literal",
+							"LITERAL",
+							{ template: "{other}", parameters: {} },
+							"AVAILABLE",
+						],
+						rows: [["one", "two", "three", "four", "five"]],
+					}),
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "partial-row-bindings" source row 1 column 1 has an unresolved parameter "missing-value".',
+				'- Tabular examples "partial-row-bindings" source row 1 outline text item 1 has a parameter collision for "kind".',
+				'- Tabular examples "partial-row-bindings" source row 1 outline table 1 has duplicate expanded heading "LITERAL" at positions 2 and 3.',
+				'- Tabular examples "partial-row-bindings" source row 1 outline table 1 has duplicate expanded heading "AVAILABLE" at positions 4 and 5.',
+			].join("\n"),
+		},
+	);
+});
+
+test("heading validation reports every distinct unresolved parameter", () => {
+	const unresolvedHeadingTable = table({
+		headings: [
+			{
+				template: "{first} {second} {first} {third}",
+				parameters: {},
+			},
+			"Available",
+			"available",
+		],
+		rows: [["one", "two", "three"]],
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [
+					{
+						definition: "Rule",
+						examples: [
+							{
+								id: "all-heading-errors",
+								content: [{ type: "table", table: unresolvedHeadingTable }],
+							},
+						],
+					},
+				],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Example "all-heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "first".',
+				'- Example "all-heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "second".',
+				'- Example "all-heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "third".',
+				'- Example "all-heading-errors" ordinary example table 1 has duplicate expanded heading "available" at positions 2 and 3.',
 			].join("\n"),
 		},
 	);
@@ -812,7 +954,7 @@ test("table accepts duplicate headings for specification-level validation", () =
 			}),
 		{
 			message: [
-				"Specification has invalid table headings:",
+				"Specification validation failed:",
 				'- Example "duplicate-headings" ordinary example table 1 has duplicate expanded heading "Outcome" at positions 1 and 2.',
 			].join("\n"),
 		},
@@ -852,7 +994,7 @@ test("validateSpecification rejects headings that differ only by case", () => {
 			}),
 		{
 			message: [
-				"Specification has invalid table headings:",
+				"Specification validation failed:",
 				'- Example "case-variant-headings" ordinary example table 1 has duplicate expanded heading "name ONE" at positions 1 and 2.',
 			].join("\n"),
 		},

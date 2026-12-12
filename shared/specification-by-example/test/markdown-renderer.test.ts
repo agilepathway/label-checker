@@ -506,8 +506,8 @@ test("renderSpecification rejects unknown placeholders in table headers and cell
 			),
 		{
 			message: [
-				"Specification has invalid table headings:",
-				'- Example "unknown-table-placeholder" ordinary example table 1 heading 1 has unresolved parameter "missing".',
+				"Specification validation failed:",
+				'- Example "unknown-table-placeholder" ordinary example table 1 heading 1 has an unresolved parameter "missing".',
 			].join("\n"),
 		},
 	);
