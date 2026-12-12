@@ -122,6 +122,7 @@ test("validateSpecification materialises examples and is aliased by materialiseT
 		rules: [{ definition: "Rule", examples: [example, tabularExample] }],
 	};
 	const materialised = validateSpecification(specification);
+	assert.deepEqual(materialiseTabularExamples(specification), materialised);
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
