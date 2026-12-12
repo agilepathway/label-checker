@@ -706,11 +706,14 @@ test("validateSpecification reports unresolved outline headings after row bindin
 	);
 });
 
-test("invalid source headings do not suppress independent outline heading checks", () => {
+test("invalid unpublished source headings do not suppress outline heading checks", () => {
 	const tabularExample = tabularExamples({
 		id: "unknown-source-heading",
 		table: table({
-			headings: ["Value", { template: "{unknown-column}", parameters: {} }],
+			headings: [
+				"Value",
+				unpublished({ template: "{unknown-column}", parameters: {} }),
+			],
 			rows: [["one", "two"]],
 		}),
 		outline: {
@@ -744,38 +747,37 @@ test("invalid source headings do not suppress independent outline heading checks
 				"Specification validation failed:",
 				'- Tabular examples "unknown-source-heading" source iteration table heading 2 has an unresolved parameter "unknown-column".',
 				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 2.',
+				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 3.',
 			].join("\n"),
 		},
 	);
 });
 
-test("partial row bindings retain known names and validate independent headings", () => {
+test("failed source rows skip their outline checks while later rows are validated", () => {
 	const tabularExample = tabularExamples({
-		id: "partial-row-bindings",
+		id: "row-binding-failures",
 		table: table({
 			headings: ["kind", "other"],
-			rows: [[{ template: "{missing-value}", parameters: {} }, "available"]],
+			rows: [
+				[
+					{ template: "{missing-value}", parameters: {} },
+					{ template: "{missing-other}", parameters: {} },
+				],
+				["available", "available"],
+			],
 		}),
 		outline: {
 			content: [
 				{
-					type: "text",
-					text: {
-						template: "No placeholder",
-						parameters: { kind: "authored" },
-					},
-				},
-				{
 					type: "table",
 					table: table({
 						headings: [
-							{ template: "Expected {kind}", parameters: {} },
+							{ template: "{kind}", parameters: {} },
+							{ template: "{other}", parameters: {} },
 							"Literal",
 							"LITERAL",
-							{ template: "{other}", parameters: {} },
-							"AVAILABLE",
 						],
-						rows: [["one", "two", "three", "four", "five"]],
+						rows: [["one", "two", "three", "four"]],
 					}),
 				},
 			],
@@ -791,10 +793,10 @@ test("partial row bindings retain known names and validate independent headings"
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "partial-row-bindings" source row 1 column 1 has an unresolved parameter "missing-value".',
-				'- Tabular examples "partial-row-bindings" source row 1 outline text item 1 has a parameter collision for "kind".',
-				'- Tabular examples "partial-row-bindings" source row 1 outline table 1 has duplicate expanded heading "LITERAL" at positions 2 and 3.',
-				'- Tabular examples "partial-row-bindings" source row 1 outline table 1 has duplicate expanded heading "AVAILABLE" at positions 4 and 5.',
+				'- Tabular examples "row-binding-failures" source row 1 column 1 has an unresolved parameter "missing-value".',
+				'- Tabular examples "row-binding-failures" source row 1 column 2 has an unresolved parameter "missing-other".',
+				'- Tabular examples "row-binding-failures" source row 2 outline table 1 has duplicate expanded heading "available" at positions 1 and 2.',
+				'- Tabular examples "row-binding-failures" source row 2 outline table 1 has duplicate expanded heading "LITERAL" at positions 3 and 4.',
 			].join("\n"),
 		},
 	);
