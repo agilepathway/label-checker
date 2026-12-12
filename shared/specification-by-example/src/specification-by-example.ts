@@ -408,12 +408,9 @@ function conflictsWithTabularPrefix(
 	return example.id !== baseId && example.id.startsWith(baseId);
 }
 
-export function assertUniqueExampleIds(specification: Specification): void {
-	validateSpecificationIdentities(specification);
-}
-
-export const materialiseExamples: (specification: Specification) => Example[] =
-	validateSpecification;
+export const materialiseTabularExamples: (
+	specification: Specification,
+) => Example[] = validateSpecification;
 
 function materialiseExample(example: Example | TabularExamples): Example[] {
 	if (!(tabularExamplesBrand in example)) {

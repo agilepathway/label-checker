@@ -14,7 +14,7 @@ import type {
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
 	cellAt,
-	materialiseExamples,
+	materialiseTabularExamples,
 	soleTable,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
@@ -46,7 +46,7 @@ test("published semantic-version calculation specification is up to date", async
 });
 
 test("calculating-next-version registers one example per table row", () => {
-	const examples = materialiseExamples(
+	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
 	).filter((example) => example.id.startsWith("calculating-next-version-row"));
 
@@ -61,7 +61,7 @@ test("calculating-next-version registers one example per table row", () => {
 });
 
 test("version-tag-format registers one example per table row", () => {
-	const examples = materialiseExamples(
+	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
 	).filter((example) => example.id.startsWith("version-tag-format-row"));
 
@@ -76,7 +76,7 @@ test("version-tag-format registers one example per table row", () => {
 });
 
 test("requested-increment-values registers one example per table row", () => {
-	const examples = materialiseExamples(
+	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
 		example.id.startsWith("requested-increment-values-row"),
@@ -93,7 +93,7 @@ test("requested-increment-values registers one example per table row", () => {
 });
 
 test("highest-existing-semantic-version-tag registers one example per table row", () => {
-	const examples = materialiseExamples(
+	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
 		example.id.startsWith("highest-existing-semantic-version-tag-row"),
