@@ -136,8 +136,6 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 
 		return { name: heading };
 	});
-	assertUniqueTableHeadings(normalisedHeadings);
-
 	const pairedRows = rows.map((row, rowIndex) => {
 		if (row.length !== headings.length) {
 			throw new Error(
@@ -149,7 +147,7 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 			const value = row[index];
 			if (value === undefined) {
 				throw new Error(
-					`Table row ${rowIndex + 1} is missing a value for heading "${expandText(heading.name)}".`,
+					`Table row ${rowIndex + 1} is missing a value in column ${index + 1}.`,
 				);
 			}
 
@@ -172,16 +170,6 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 	};
 	// biome-ignore lint/nursery/noUnsafeTypeAssertion: The private brand is compile-time-only and is created only after validation.
 	return result as unknown as Table;
-}
-
-function assertUniqueTableHeadings(headings: Heading[]): void {
-	const expandedHeadings = headings.map((heading) => expandText(heading.name));
-	const uniqueHeadingKeys = expandedHeadings.map((heading) =>
-		heading.toLowerCase(),
-	);
-	if (new Set(uniqueHeadingKeys).size !== uniqueHeadingKeys.length) {
-		throw new Error("Table headings must be unique.");
-	}
 }
 
 export function hasColumn(table: Table, heading: string): boolean {
@@ -351,10 +339,245 @@ function findUnresolvedParameter(text: ParameterisedText): string | undefined {
 
 export function validateSpecification(specification: Specification): Example[] {
 	validateSpecificationIdentities(specification);
+	validateSpecificationTableHeadings(specification);
 
 	return specification.rules.flatMap((rule) =>
 		rule.examples.flatMap(materialiseExample),
 	);
+}
+
+type HeadingToValidate = {
+	readonly position: number;
+	readonly text: Text;
+};
+
+function validateSpecificationTableHeadings(
+	specification: Specification,
+): void {
+	const failures = specification.rules.flatMap((rule) =>
+		rule.examples.flatMap(validateExampleTableHeadings),
+	);
+
+	if (failures.length > 0) {
+		throw new Error(
+			`Specification has invalid table headings:\n${failures.map((failure) => `- ${failure}`).join("\n")}`,
+		);
+	}
+}
+
+function validateExampleTableHeadings(
+	example: Example | TabularExamples,
+): string[] {
+	if (isTabularExamples(example)) {
+		return validateTabularHeadings(example);
+	}
+
+	return example.content.filter(isTableContent).flatMap(
+		(item, index) =>
+			validateHeadings(
+				item.table.rows[0].map((cell, cellIndex) => ({
+					position: cellIndex + 1,
+					text: cell.heading.name,
+				})),
+				`Example "${example.id}" ordinary example table ${index + 1}`,
+			).failures,
+	);
+}
+
+function isTableContent(
+	item: ContentItem,
+): item is Extract<ContentItem, { type: "table" }> {
+	return item.type === "table";
+}
+
+function validateTabularHeadings(example: TabularExamples): string[] {
+	const [sourceHeadingRow] = example.table.rows;
+	if (sourceHeadingRow === undefined) {
+		return [];
+	}
+
+	const sourceHeadingValidation = validateHeadings(
+		sourceHeadingRow.map((cell, index) => ({
+			position: index + 1,
+			text: cell.heading.name,
+		})),
+		`Tabular examples "${example.id}" source iteration table`,
+	);
+	if (!sourceHeadingValidation.valid || example.outline === undefined) {
+		return sourceHeadingValidation.failures;
+	}
+
+	const outline = example.outline;
+	return [
+		...sourceHeadingValidation.failures,
+		...example.table.rows.flatMap((row, rowIndex) =>
+			validateOutlineRow(outline, example, sourceHeadingRow, row, rowIndex + 1),
+		),
+	];
+}
+
+function validateOutlineRow(
+	outline: ExampleOutline,
+	example: TabularExamples,
+	sourceHeadingRow: Row,
+	row: Row,
+	sourceRowIndex: number,
+): string[] {
+	const rowParameters = resolvedRowParameters(sourceHeadingRow, row);
+	if (rowParameters === undefined) {
+		return [];
+	}
+
+	return outline.content
+		.filter(isTableContent)
+		.flatMap((item, index) =>
+			validateBoundOutlineTable(
+				item.table,
+				rowParameters,
+				`Tabular examples "${example.id}" outline table ${index + 1} source row ${sourceRowIndex}`,
+			),
+		);
+}
+
+function validateBoundOutlineTable(
+	table: Table,
+	rowParameters: Readonly<Record<string, string>>,
+	context: string,
+): string[] {
+	const [headingRow] = table.rows;
+	if (headingRow === undefined) {
+		return [];
+	}
+
+	const boundHeadings = headingRow.flatMap((cell, index) => {
+		const heading = bindHeadingForValidation(
+			cell.heading.name,
+			index + 1,
+			rowParameters,
+		);
+		return heading === undefined ? [] : [heading];
+	});
+	return validateHeadings(boundHeadings, context).failures;
+}
+
+function bindHeadingForValidation(
+	text: Text,
+	position: number,
+	rowParameters: Readonly<Record<string, string>>,
+): HeadingToValidate | undefined {
+	if (typeof text === "string") {
+		return { position, text };
+	}
+	if (
+		Object.keys(text.parameters).some((name) =>
+			Object.hasOwn(rowParameters, name),
+		)
+	) {
+		return undefined;
+	}
+
+	return {
+		position,
+		text: {
+			template: text.template,
+			parameters: { ...text.parameters, ...rowParameters },
+		},
+	};
+}
+
+function resolvedRowParameters(
+	headingRow: Row,
+	row: Row,
+): Record<string, string> | undefined {
+	const entries: [string, string][] = [];
+	for (const [columnIndex, headingCell] of headingRow.entries()) {
+		const entry = resolvedRowParameter(headingCell, row[columnIndex]);
+		if (entry === null) {
+			continue;
+		}
+		if (entry === undefined) {
+			return undefined;
+		}
+		entries.push(entry);
+	}
+
+	return Object.fromEntries(entries);
+}
+
+function resolvedRowParameter(
+	headingCell: Cell,
+	cell: Cell | undefined,
+): [string, string] | null | undefined {
+	if (headingCell.heading.published === false) {
+		return null;
+	}
+	if (cell === undefined) {
+		return undefined;
+	}
+
+	const heading = resolvedText(headingCell.heading.name);
+	const value = resolvedText(cell.value);
+	return heading === undefined || value === undefined
+		? undefined
+		: [heading, value];
+}
+
+function resolvedText(text: Text): string | undefined {
+	if (typeof text === "string") {
+		return text;
+	}
+
+	if (findUnresolvedParameter(text) !== undefined) {
+		return undefined;
+	}
+	return expandText(text);
+}
+
+function validateHeadings(
+	headings: readonly HeadingToValidate[],
+	context: string,
+): { valid: boolean; failures: string[] } {
+	const failures: string[] = [];
+	const seen = new Map<string, { heading: string; position: number }>();
+	let valid = true;
+
+	for (const { position, text } of headings) {
+		if (!validateHeading(text, position, context, seen, failures)) {
+			valid = false;
+		}
+	}
+
+	return { valid, failures };
+}
+
+function validateHeading(
+	text: Text,
+	position: number,
+	context: string,
+	seen: Map<string, { heading: string; position: number }>,
+	failures: string[],
+): boolean {
+	const unresolvedParameter =
+		typeof text === "string" ? undefined : findUnresolvedParameter(text);
+	if (unresolvedParameter !== undefined) {
+		failures.push(
+			`${context} heading ${position} has unresolved parameter "${unresolvedParameter}".`,
+		);
+		return false;
+	}
+
+	const heading = expandText(text);
+	const key = heading.toLowerCase();
+	const previous = seen.get(key);
+	if (previous !== undefined) {
+		failures.push(
+			`${context} has duplicate expanded heading "${heading}" at positions ${previous.position} and ${position}.`,
+		);
+		return false;
+	}
+
+	seen.set(key, { heading, position });
+	return true;
 }
 
 function validateSpecificationIdentities(specification: Specification): void {
