@@ -5,9 +5,11 @@ import type {
 	Specification,
 } from "../../src/specification-by-example.ts";
 import {
+	isTabularExamples,
 	soleTable,
 	table,
 	tabularExamples,
+	textAt,
 } from "../../src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../src/specification-test-registration.ts";
 
@@ -38,6 +40,14 @@ const specification: Specification = {
 						headings: ["Value"],
 						rows: [["first row"], ["second row"]],
 					}),
+					outline: {
+						content: [
+							{
+								type: "text",
+								text: { template: "Value {Value}", parameters: {} },
+							},
+						],
+					},
 				}),
 				createExample("second-example"),
 			],
@@ -61,11 +71,16 @@ let nextExampleIndex = 0;
 function verifyRegistrationOrder(example: Example): Promise<void> {
 	assert.equal(expectedNames[nextExampleIndex], example.id);
 	if (example.id.startsWith("tabular-example-row")) {
+		const expectedValue = example.id.endsWith("row1")
+			? "first row"
+			: "second row";
+		assert.equal(isTabularExamples(example), false);
+		assert.deepEqual(textAt(example, 0), {
+			template: "Value {Value}",
+			parameters: { Value: expectedValue },
+		});
 		assert.equal(soleTable(example).rows.length, 1);
-		assert.equal(
-			soleTable(example).rows[0][0].value,
-			example.id.endsWith("row1") ? "first row" : "second row",
-		);
+		assert.equal(soleTable(example).rows[0][0].value, expectedValue);
 	}
 	nextExampleIndex += 1;
 	return Promise.resolve();

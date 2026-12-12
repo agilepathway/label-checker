@@ -166,6 +166,205 @@ test("materialiseExamples expands tabular rows while preserving table metadata",
 	assert.equal(sourceTable.rows.length, 2);
 });
 
+test("materialiseExamples binds published row values throughout an outline", () => {
+	const outlineText: ParameterisedText = {
+		template: "Apply {increment-name} by {increment}",
+		parameters: { source: "outline" },
+	};
+	// This is the unmaterialised outline shape; row-bound headings are not
+	// constructible through table(), which validates headings eagerly.
+	// @ts-expect-error Materialisation validates the outline after binding.
+	const outlineTable: Table = {
+		caption: { template: "Results for {increment-name}", parameters: {} },
+		rows: [
+			[
+				{
+					heading: {
+						name: {
+							template: "Expected {increment-name}",
+							parameters: {},
+						},
+					},
+					value: { template: "Use {increment}", parameters: {} },
+				},
+			],
+		],
+	};
+	const outline: ExampleOutline = {
+		content: [
+			{ type: "text", text: outlineText },
+			{ type: "table", table: outlineTable },
+		],
+	};
+	const associatedData = { source: "shared" };
+	const tabularExample = tabularExamples({
+		id: "increments",
+		table: table({
+			headings: ["increment-name", unpublished("internal"), "increment"],
+			rows: [
+				[
+					"major",
+					"case-one",
+					{ template: "{value}", parameters: { value: "1" } },
+				],
+				["minor", "case-two", "2"],
+			],
+		}),
+		outline,
+		associatedData,
+	});
+
+	const materialised = materialiseExamples({
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [tabularExample] }],
+	});
+	const [firstExample, secondExample] = materialised;
+	assert.ok(firstExample);
+	assert.ok(secondExample);
+	assert.equal(firstExample.associatedData, associatedData);
+	assert.equal(secondExample.associatedData, associatedData);
+
+	assert.deepEqual(
+		firstExample.content.map((item) => item.type),
+		["text", "table", "table"],
+	);
+	const firstText = textAt(firstExample, 0);
+	const secondText = textAt(secondExample, 0);
+	assert.ok(typeof firstText !== "string");
+	assert.ok(typeof secondText !== "string");
+	assert.deepEqual(firstText, {
+		template: outlineText.template,
+		parameters: {
+			source: "outline",
+			"increment-name": "major",
+			increment: "1",
+		},
+	});
+	assert.deepEqual(secondText, {
+		template: outlineText.template,
+		parameters: {
+			source: "outline",
+			"increment-name": "minor",
+			increment: "2",
+		},
+	});
+	assert.notEqual(firstText.parameters, secondText.parameters);
+
+	const firstOutlineTable = tableAt(firstExample, 0);
+	assert.deepEqual(firstOutlineTable.caption, {
+		template: "Results for {increment-name}",
+		parameters: { "increment-name": "major", increment: "1" },
+	});
+	assert.deepEqual(firstOutlineTable.rows[0][0].heading.name, {
+		template: "Expected {increment-name}",
+		parameters: { "increment-name": "major", increment: "1" },
+	});
+	assert.deepEqual(firstOutlineTable.rows[0][0].value, {
+		template: "Use {increment}",
+		parameters: { "increment-name": "major", increment: "1" },
+	});
+	assert.deepEqual(
+		tableAt(firstExample, 1).rows[0].map((cell) => cell.value),
+		["major", "case-one", { template: "{value}", parameters: { value: "1" } }],
+	);
+	assert.deepEqual(outline.content[0], { type: "text", text: outlineText });
+	assert.deepEqual(outlineTable.caption, {
+		template: "Results for {increment-name}",
+		parameters: {},
+	});
+	assert.deepEqual(outlineTable.rows[0][0].heading.name, {
+		template: "Expected {increment-name}",
+		parameters: {},
+	});
+	assert.deepEqual(outlineTable.rows[0][0].value, {
+		template: "Use {increment}",
+		parameters: {},
+	});
+	assert.equal(
+		expandText({
+			template: "{increment-name}",
+			parameters: { "increment-name": "major" },
+		}),
+		"major",
+	);
+});
+
+test("materialiseExamples leaves row parameterisation untouched without an outline", () => {
+	const value: ParameterisedText = {
+		template: "{unresolved}",
+		parameters: {},
+	};
+	const tabularExample = tabularExamples({
+		id: "unbound-rows",
+		table: table({ headings: ["Value"], rows: [[value]] }),
+	});
+
+	const [materialised] = materialiseExamples({
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [tabularExample] }],
+	});
+
+	assert.ok(materialised);
+	assert.deepEqual(tableAt(materialised, 0).rows[0][0].value, value);
+});
+
+test("materialiseExamples reports outline parameter collisions, including unused keys", () => {
+	const tabularExample = tabularExamples({
+		id: "colliding-outline",
+		table: table({ headings: ["unused"], rows: [["same value"]] }),
+		outline: {
+			content: [
+				{
+					type: "text",
+					text: {
+						template: "No placeholder",
+						parameters: { unused: "same value" },
+					},
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			materialiseExamples({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message:
+				'Tabular examples "colliding-outline" row 1 has a parameter collision for "unused".',
+		},
+	);
+});
+
+test("materialiseExamples reports unresolved outline placeholders with row context", () => {
+	const tabularExample = tabularExamples({
+		id: "unresolved-outline",
+		table: table({ headings: ["increment-name"], rows: [["major"]] }),
+		outline: {
+			content: [
+				{
+					type: "text",
+					text: { template: "Apply {Increment-name}", parameters: {} },
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			materialiseExamples({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message:
+				'Tabular examples "unresolved-outline" row 1 has an unresolved parameter "Increment-name".',
+		},
+	);
+});
+
 test("an ordinary example with an incidental table property stays ordinary", () => {
 	const sourceTable = table({ headings: ["Unused"], rows: [["top-level"]] });
 	const ordinaryExample: Example & { table: Table } = {

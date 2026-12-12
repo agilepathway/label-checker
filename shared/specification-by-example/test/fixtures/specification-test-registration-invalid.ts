@@ -19,13 +19,17 @@ const specification: Specification = {
 					content: [{ type: "text", text: "Example" }],
 				},
 				tabularExamples({
-					id: "collision",
+					id: "unresolved-outline",
 					table: table({ headings: ["Value"], rows: [["one"]] }),
+					outline: {
+						content: [
+							{
+								type: "text",
+								text: { template: "{missing}", parameters: {} },
+							},
+						],
+					},
 				}),
-				{
-					id: "collision-row1",
-					content: [{ type: "text", text: "Conflicting example" }],
-				},
 			],
 		},
 	],
@@ -36,7 +40,10 @@ assert.throws(
 		registerSpecificationTests(specification, (_example: Example) =>
 			Promise.resolve(),
 		),
-	{ message: "Duplicate example ID: collision-row1" },
+	{
+		message:
+			'Tabular examples "unresolved-outline" row 1 has an unresolved parameter "missing".',
+	},
 );
 
 test("validation-marker", () => {});
