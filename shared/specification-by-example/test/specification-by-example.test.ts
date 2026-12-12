@@ -3,7 +3,6 @@ import { test } from "node:test";
 
 import { renderSpecification } from "../src/markdown-renderer.ts";
 import {
-	assertUniqueExampleIds,
 	cellAt,
 	cellAtAnyOf,
 	type Example,
@@ -11,7 +10,7 @@ import {
 	expandText,
 	hasColumn,
 	isTabularExamples,
-	materialiseExamples,
+	materialiseTabularExamples,
 	type ParameterisedText,
 	type Row,
 	rawCellAt,
@@ -93,14 +92,14 @@ const specification: Specification = {
 	],
 };
 
-test("assertUniqueExampleIds accepts distinct IDs", () => {
-	assertUniqueExampleIds(specification);
+test("validateSpecification accepts distinct IDs", () => {
+	assert.doesNotThrow(() => validateSpecification(specification));
 });
 
-test("assertUniqueExampleIds rejects duplicate IDs", () => {
+test("validateSpecification rejects duplicate IDs", () => {
 	assert.throws(
 		() =>
-			assertUniqueExampleIds({
+			validateSpecification({
 				title: "Specification",
 				rules: [
 					{ definition: "First", examples: [example] },
@@ -111,7 +110,39 @@ test("assertUniqueExampleIds rejects duplicate IDs", () => {
 	);
 });
 
-test("materialiseExamples expands tabular rows while preserving table metadata", () => {
+test("validateSpecification materialises examples and is aliased by materialiseTabularExamples", () => {
+	assert.equal(materialiseTabularExamples, validateSpecification);
+
+	const tabularExample = tabularExamples({
+		id: "validated-rows",
+		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+	});
+	const specification: Specification = {
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [example, tabularExample] }],
+	};
+	const materialised = validateSpecification(specification);
+	assert.deepEqual(materialiseTabularExamples(specification), materialised);
+
+	assert.deepEqual(
+		materialised.map((item) => item.id),
+		["sample", "validated-rows-row1", "validated-rows-row2"],
+	);
+	assert.equal(materialised[0], example);
+
+	const invalidSpecification: Specification = {
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [example, { ...example }] }],
+	};
+	assert.throws(() => validateSpecification(invalidSpecification), {
+		message: "Duplicate example ID: sample",
+	});
+	assert.throws(() => materialiseTabularExamples(invalidSpecification), {
+		message: "Duplicate example ID: sample",
+	});
+});
+
+test("materialiseTabularExamples expands tabular rows while preserving table metadata", () => {
 	const associatedData = { source: "shared" };
 	const sourceTable = table({
 		caption: "Version outcomes",
@@ -136,7 +167,7 @@ test("materialiseExamples expands tabular rows while preserving table metadata",
 		],
 	};
 
-	const materialised = materialiseExamples(specification);
+	const materialised = materialiseTabularExamples(specification);
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
@@ -166,7 +197,7 @@ test("materialiseExamples expands tabular rows while preserving table metadata",
 	assert.equal(sourceTable.rows.length, 2);
 });
 
-test("materialiseExamples binds published row values throughout an outline", () => {
+test("materialiseTabularExamples binds published row values throughout an outline", () => {
 	const outlineText: ParameterisedText = {
 		template: "Apply {increment-name} by {increment}",
 		parameters: { source: "outline" },
@@ -214,7 +245,7 @@ test("materialiseExamples binds published row values throughout an outline", () 
 		associatedData,
 	});
 
-	const materialised = materialiseExamples({
+	const materialised = materialiseTabularExamples({
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [tabularExample] }],
 	});
@@ -289,7 +320,7 @@ test("materialiseExamples binds published row values throughout an outline", () 
 	);
 });
 
-test("materialiseExamples leaves row parameterisation untouched without an outline", () => {
+test("materialiseTabularExamples leaves row parameterisation untouched without an outline", () => {
 	const value: ParameterisedText = {
 		template: "{unresolved}",
 		parameters: {},
@@ -299,7 +330,7 @@ test("materialiseExamples leaves row parameterisation untouched without an outli
 		table: table({ headings: ["Value"], rows: [[value]] }),
 	});
 
-	const [materialised] = materialiseExamples({
+	const [materialised] = materialiseTabularExamples({
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [tabularExample] }],
 	});
@@ -308,7 +339,7 @@ test("materialiseExamples leaves row parameterisation untouched without an outli
 	assert.deepEqual(tableAt(materialised, 0).rows[0][0].value, value);
 });
 
-test("materialiseExamples reports outline parameter collisions, including unused keys", () => {
+test("materialiseTabularExamples reports outline parameter collisions, including unused keys", () => {
 	const tabularExample = tabularExamples({
 		id: "colliding-outline",
 		table: table({ headings: ["unused"], rows: [["same value"]] }),
@@ -327,7 +358,7 @@ test("materialiseExamples reports outline parameter collisions, including unused
 
 	assert.throws(
 		() =>
-			materialiseExamples({
+			materialiseTabularExamples({
 				title: "Specification",
 				rules: [{ definition: "Rule", examples: [tabularExample] }],
 			}),
@@ -338,7 +369,7 @@ test("materialiseExamples reports outline parameter collisions, including unused
 	);
 });
 
-test("materialiseExamples reports unresolved outline placeholders with row context", () => {
+test("materialiseTabularExamples reports unresolved outline placeholders with row context", () => {
 	const tabularExample = tabularExamples({
 		id: "unresolved-outline",
 		table: table({ headings: ["increment-name"], rows: [["major"]] }),
@@ -354,7 +385,7 @@ test("materialiseExamples reports unresolved outline placeholders with row conte
 
 	assert.throws(
 		() =>
-			materialiseExamples({
+			materialiseTabularExamples({
 				title: "Specification",
 				rules: [{ definition: "Rule", examples: [tabularExample] }],
 			}),
@@ -379,8 +410,11 @@ test("an ordinary example with an incidental table property stays ordinary", () 
 
 	assert.equal(isTabularExamples(ordinaryExample), false);
 	assert.doesNotThrow(() => validateSpecification(specification));
-	assert.equal(materialiseExamples(specification)[0], ordinaryExample);
-	assert.equal(materialiseExamples(specification)[0].content[0].type, "text");
+	assert.equal(materialiseTabularExamples(specification)[0], ordinaryExample);
+	assert.equal(
+		materialiseTabularExamples(specification)[0].content[0].type,
+		"text",
+	);
 	assert.match(renderSpecification(specification), /Ordinary content/);
 	assert.doesNotMatch(renderSpecification(specification), /top-level/);
 });
@@ -510,7 +544,7 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 		}),
 	);
 	assert.deepEqual(
-		materialiseExamples({
+		materialiseTabularExamples({
 			title: "Specification",
 			rules: [{ definition: "Rule", examples: [tabularExample] }],
 		}).map((item) => item.id),

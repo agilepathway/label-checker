@@ -2,7 +2,7 @@ import { test } from "node:test";
 
 import {
 	type Example,
-	materialiseExamples,
+	materialiseTabularExamples,
 	type Specification,
 } from "./specification-by-example.ts";
 
@@ -12,7 +12,7 @@ export function registerSpecificationTests(
 	specification: Specification,
 	implementation: ExampleTestImplementation,
 ): void {
-	const examples = materialiseExamples(specification);
+	const examples = materialiseTabularExamples(specification);
 
 	for (const example of examples) {
 		test(example.id, () => implementation(example));

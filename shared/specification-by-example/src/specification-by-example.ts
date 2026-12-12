@@ -349,7 +349,15 @@ function findUnresolvedParameter(text: ParameterisedText): string | undefined {
 	return undefined;
 }
 
-export function validateSpecification(specification: Specification): void {
+export function validateSpecification(specification: Specification): Example[] {
+	validateSpecificationIdentities(specification);
+
+	return specification.rules.flatMap((rule) =>
+		rule.examples.flatMap(materialiseExample),
+	);
+}
+
+function validateSpecificationIdentities(specification: Specification): void {
 	const ids = new Set<string>();
 	const examples = specification.rules.flatMap((rule) => rule.examples);
 	const tabularExamples = examples.filter(isTabularExamples);
@@ -400,17 +408,9 @@ function conflictsWithTabularPrefix(
 	return example.id !== baseId && example.id.startsWith(baseId);
 }
 
-export function assertUniqueExampleIds(specification: Specification): void {
-	validateSpecification(specification);
-}
-
-export function materialiseExamples(specification: Specification): Example[] {
-	validateSpecification(specification);
-
-	return specification.rules.flatMap((rule) =>
-		rule.examples.flatMap(materialiseExample),
-	);
-}
+export const materialiseTabularExamples: (
+	specification: Specification,
+) => Example[] = validateSpecification;
 
 function materialiseExample(example: Example | TabularExamples): Example[] {
 	if (!(tabularExamplesBrand in example)) {
