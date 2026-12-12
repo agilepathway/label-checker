@@ -306,6 +306,33 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 	);
 });
 
+test("materialiseTabularExamples binds a source heading named __proto__", () => {
+	const tabularExample = tabularExamples({
+		id: "proto-heading",
+		table: table({ headings: ["__proto__"], rows: [["available"]] }),
+		outline: {
+			content: [
+				{
+					type: "table",
+					table: table({
+						headings: [{ template: "{__proto__}", parameters: {} }],
+						rows: [[{ template: "{__proto__}", parameters: {} }]],
+					}),
+				},
+			],
+		},
+	});
+
+	const [materialised] = validateSpecification({
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [tabularExample] }],
+	});
+	assert.ok(materialised);
+	const outlineTable = tableAt(materialised, 0);
+	assert.equal(expandText(outlineTable.rows[0][0].heading.name), "available");
+	assert.equal(expandText(outlineTable.rows[0][0].value), "available");
+});
+
 test("materialiseTabularExamples leaves row parameterisation untouched without an outline", () => {
 	const value: ParameterisedText = {
 		template: "{unresolved}",
@@ -706,6 +733,56 @@ test("validateSpecification reports unresolved outline headings after row bindin
 	);
 });
 
+test("validateSpecification checks safe outline headings after other outline bindings fail", () => {
+	const tabularExample = tabularExamples({
+		id: "independent-outline-headings",
+		table: table({ headings: ["kind"], rows: [["major"]] }),
+		outline: {
+			content: [
+				{
+					type: "text",
+					text: { template: "Text {missing-text}", parameters: {} },
+				},
+				{
+					type: "table",
+					table: table({
+						headings: [
+							{ template: "{missing-heading}", parameters: {} },
+							"Name",
+							"name",
+						],
+						rows: [["one", "two", "three"]],
+					}),
+				},
+				{
+					type: "table",
+					table: table({
+						headings: ["Result", "result"],
+						rows: [["one", "two"]],
+					}),
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "independent-outline-headings" source row 1 outline text item 1 has an unresolved parameter "missing-text".',
+				'- Tabular examples "independent-outline-headings" source row 1 outline table 1 heading 1 has an unresolved parameter "missing-heading".',
+				'- Tabular examples "independent-outline-headings" source row 1 outline table 1 has duplicate expanded heading "name" at positions 2 and 3.',
+				'- Tabular examples "independent-outline-headings" source row 1 outline table 2 has duplicate expanded heading "result" at positions 1 and 2.',
+			].join("\n"),
+		},
+	);
+});
+
 test("invalid unpublished source headings do not suppress outline heading checks", () => {
 	const tabularExample = tabularExamples({
 		id: "unknown-source-heading",
@@ -748,6 +825,49 @@ test("invalid unpublished source headings do not suppress outline heading checks
 				'- Tabular examples "unknown-source-heading" source iteration table heading 2 has an unresolved parameter "unknown-column".',
 				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 2.',
 				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 3.',
+			].join("\n"),
+		},
+	);
+});
+
+test("invalid published source headings do not suppress source cell binding errors", () => {
+	const tabularExample = tabularExamples({
+		id: "invalid-published-headings",
+		table: table({
+			headings: ["Value", { template: "{missing-heading}", parameters: {} }],
+			rows: [
+				[
+					{ template: "{missing-first}", parameters: {} },
+					{ template: "{missing-second}", parameters: {} },
+				],
+				["first", "second"],
+			],
+		}),
+		outline: {
+			content: [
+				{
+					type: "table",
+					table: table({
+						headings: ["Name", "name"],
+						rows: [["one", "two"]],
+					}),
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "invalid-published-headings" source iteration table heading 2 has an unresolved parameter "missing-heading".',
+				'- Tabular examples "invalid-published-headings" source row 1 column 1 has an unresolved parameter "missing-first".',
+				'- Tabular examples "invalid-published-headings" source row 1 column 2 has an unresolved parameter "missing-second".',
 			].join("\n"),
 		},
 	);

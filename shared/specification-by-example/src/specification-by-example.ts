@@ -451,19 +451,15 @@ function bindSourceRow(
 	failures: string[],
 ): Record<string, string> | undefined {
 	const publishedColumns = columns.filter((column) => column.published);
-	if (publishedColumns.some((column) => column.name === undefined)) {
-		return undefined;
-	}
-
 	const names = publishedColumns.flatMap((column) =>
 		column.name === undefined ? [] : [expandText(column.name)],
 	);
-	if (new Set(names).size !== names.length) {
-		return undefined;
-	}
+	const validHeadings =
+		names.length === publishedColumns.length &&
+		new Set(names.map((name) => name.toLowerCase())).size === names.length;
 
-	const rowParameters: Record<string, string> = {};
-	const failuresBeforeBinding = failures.length;
+	const rowParameters: [string, string][] = [];
+	const rowFailures: string[] = [];
 	columns.forEach((column, index) => {
 		if (!column.published) {
 			return;
@@ -475,11 +471,14 @@ function bindSourceRow(
 			row,
 			rowNumber,
 			rowParameters,
-			failures,
+			rowFailures,
 		);
 	});
 
-	return failures.length === failuresBeforeBinding ? rowParameters : undefined;
+	failures.push(...rowFailures);
+	return validHeadings && rowFailures.length === 0
+		? Object.fromEntries(rowParameters)
+		: undefined;
 }
 
 function bindSourceCell(
@@ -488,12 +487,9 @@ function bindSourceCell(
 	index: number,
 	row: Row,
 	rowNumber: number,
-	rowParameters: Record<string, string>,
+	rowParameters: [string, string][],
 	failures: string[],
 ): void {
-	if (name === undefined) {
-		return;
-	}
 	const cell = row[index];
 	if (cell === undefined) {
 		failures.push(
@@ -508,8 +504,8 @@ function bindSourceCell(
 		`Tabular examples "${example.id}" source row ${rowNumber} column ${index + 1}`,
 		failures,
 	);
-	if (value !== undefined) {
-		rowParameters[expandText(name)] = expandText(value);
+	if (name !== undefined && value !== undefined) {
+		rowParameters.push([expandText(name), expandText(value)]);
 	}
 }
 
@@ -661,8 +657,6 @@ function materialiseTabularRow(
 		return undefined;
 	}
 
-	validateOutlineHeadings(examples.id, rowIndex, outlineContent, failures);
-
 	const iterationTable: ContentItem = {
 		type: "table",
 		table: table({
@@ -743,26 +737,6 @@ function isContentItem(item: ContentItem | undefined): item is ContentItem {
 	return item !== undefined;
 }
 
-function validateOutlineHeadings(
-	exampleId: string,
-	rowIndex: number,
-	content: readonly ContentItem[],
-	failures: string[],
-): void {
-	let tableIndex = 0;
-	for (const item of content) {
-		if (item.type !== "table") {
-			continue;
-		}
-		tableIndex += 1;
-		validateHeadings(
-			item.table.rows[0].map((cell) => cell.heading.name),
-			`Tabular examples "${exampleId}" source row ${rowIndex + 1} outline table ${tableIndex}`,
-			failures,
-		);
-	}
-}
-
 function bindOutlineContentItem(
 	item: ContentItem,
 	rowBindings: Readonly<Record<string, string>>,
@@ -829,6 +803,7 @@ function bindOutlineTable(
 			failures,
 		),
 	);
+	validateHeadings(boundHeadings, `${tableContext}`, failures);
 	const boundRows = sourceRows.map((sourceRow, rowIndex) =>
 		sourceRow.map((cell, columnIndex) =>
 			bindText(
