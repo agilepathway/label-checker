@@ -136,8 +136,6 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 
 		return { name: heading };
 	});
-	assertUniqueTableHeadings(normalisedHeadings);
-
 	const pairedRows = rows.map((row, rowIndex) => {
 		if (row.length !== headings.length) {
 			throw new Error(
@@ -149,7 +147,7 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 			const value = row[index];
 			if (value === undefined) {
 				throw new Error(
-					`Table row ${rowIndex + 1} is missing a value for heading "${expandText(heading.name)}".`,
+					`Table row ${rowIndex + 1} is missing a value in column ${index + 1}.`,
 				);
 			}
 
@@ -172,16 +170,6 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 	};
 	// biome-ignore lint/nursery/noUnsafeTypeAssertion: The private brand is compile-time-only and is created only after validation.
 	return result as unknown as Table;
-}
-
-function assertUniqueTableHeadings(headings: Heading[]): void {
-	const expandedHeadings = headings.map((heading) => expandText(heading.name));
-	const uniqueHeadingKeys = expandedHeadings.map((heading) =>
-		heading.toLowerCase(),
-	);
-	if (new Set(uniqueHeadingKeys).size !== uniqueHeadingKeys.length) {
-		throw new Error("Table headings must be unique.");
-	}
 }
 
 export function hasColumn(table: Table, heading: string): boolean {
@@ -334,27 +322,266 @@ function generatedRowId(baseId: string, rowIndex: number): string {
 	return `${baseId}-row${rowIndex + 1}`;
 }
 
-function findUnresolvedParameter(text: ParameterisedText): string | undefined {
-	for (const match of text.template.matchAll(/\{([\w-]+)\}/g)) {
-		const name = match[1];
-		if (
-			name !== undefined &&
-			(!Object.hasOwn(text.parameters, name) ||
-				text.parameters[name] === undefined)
-		) {
-			return name;
-		}
-	}
-
-	return undefined;
-}
-
 export function validateSpecification(specification: Specification): Example[] {
 	validateSpecificationIdentities(specification);
-
-	return specification.rules.flatMap((rule) =>
-		rule.examples.flatMap(materialiseExample),
+	const failures: string[] = [];
+	const examples = specification.rules.flatMap((rule) =>
+		rule.examples.flatMap((example) =>
+			validateAndMaterialiseExample(example, failures),
+		),
 	);
+
+	if (failures.length > 0) {
+		throw new Error(
+			`Specification validation failed:\n${failures.map((failure) => `- ${failure}`).join("\n")}`,
+		);
+	}
+
+	return examples;
+}
+
+function validateAndMaterialiseExample(
+	example: Example | TabularExamples,
+	failures: string[],
+): Example[] {
+	if (isTabularExamples(example)) {
+		return materialiseAndValidateTabularExample(example, failures);
+	}
+
+	validateOrdinaryExampleHeadings(example, failures);
+	return [example];
+}
+
+function validateOrdinaryExampleHeadings(
+	example: Example,
+	failures: string[],
+): void {
+	example.content.filter(isTableContent).forEach((item, tableIndex) => {
+		const context = `Example "${example.id}" ordinary example table ${tableIndex + 1}`;
+		validateHeadings(
+			item.table.rows[0].map((cell, index) =>
+				bindText(
+					cell.heading.name,
+					{},
+					`${context} heading ${index + 1}`,
+					failures,
+				),
+			),
+			context,
+			failures,
+		);
+	});
+}
+
+function materialiseAndValidateTabularExample(
+	example: TabularExamples,
+	failures: string[],
+): Example[] {
+	const [headingRow] = example.table.rows;
+	if (headingRow === undefined) {
+		return [];
+	}
+
+	const context = `Tabular examples "${example.id}" source iteration table`;
+	validateHeadings(
+		headingRow.map((cell, index) =>
+			bindText(
+				cell.heading.name,
+				{},
+				`${context} heading ${index + 1}`,
+				failures,
+			),
+		),
+		context,
+		failures,
+	);
+
+	const columns = headingRow.map((cell, index) => ({
+		published: cell.heading.published !== false,
+		name: bindText(
+			cell.heading.name,
+			{},
+			`${context} heading ${index + 1}`,
+			[],
+		),
+	}));
+	return example.table.rows.flatMap((row, rowIndex) =>
+		materialiseSourceRow(example, headingRow, columns, row, rowIndex, failures),
+	);
+}
+
+function materialiseSourceRow(
+	example: TabularExamples,
+	headingRow: Row,
+	columns: readonly { published: boolean; name: Text | undefined }[],
+	row: Row,
+	rowIndex: number,
+	failures: string[],
+): Example[] {
+	const rowBindings =
+		example.outline === undefined
+			? {}
+			: bindSourceRow(example, columns, row, rowIndex + 1, failures);
+	if (rowBindings === undefined) {
+		return [];
+	}
+
+	const materialised = materialiseTabularRow(
+		example,
+		headingRow,
+		row,
+		rowIndex,
+		rowBindings,
+		failures,
+	);
+	return materialised === undefined ? [] : [materialised];
+}
+
+function isTableContent(
+	item: ContentItem,
+): item is Extract<ContentItem, { type: "table" }> {
+	return item.type === "table";
+}
+
+function bindSourceRow(
+	example: TabularExamples,
+	columns: readonly { published: boolean; name: Text | undefined }[],
+	row: Row,
+	rowNumber: number,
+	failures: string[],
+): Record<string, string> | undefined {
+	const publishedColumns = columns.filter((column) => column.published);
+	const names = publishedColumns.flatMap((column) =>
+		column.name === undefined ? [] : [expandText(column.name)],
+	);
+	const validHeadings =
+		names.length === publishedColumns.length &&
+		new Set(names.map((name) => name.toLowerCase())).size === names.length;
+
+	const rowParameters: [string, string][] = [];
+	const rowFailures: string[] = [];
+	columns.forEach((column, index) => {
+		if (!column.published) {
+			return;
+		}
+		bindSourceCell(
+			example,
+			column.name,
+			index,
+			row,
+			rowNumber,
+			rowParameters,
+			rowFailures,
+		);
+	});
+
+	failures.push(...rowFailures);
+	return validHeadings && rowFailures.length === 0
+		? Object.fromEntries(rowParameters)
+		: undefined;
+}
+
+function bindSourceCell(
+	example: TabularExamples,
+	name: Text | undefined,
+	index: number,
+	row: Row,
+	rowNumber: number,
+	rowParameters: [string, string][],
+	failures: string[],
+): void {
+	const cell = row[index];
+	if (cell === undefined) {
+		failures.push(
+			`Tabular examples "${example.id}" source row ${rowNumber} is missing a value in column ${index + 1}.`,
+		);
+		return;
+	}
+
+	const value = bindText(
+		cell.value,
+		{},
+		`Tabular examples "${example.id}" source row ${rowNumber} column ${index + 1}`,
+		failures,
+	);
+	if (name !== undefined && value !== undefined) {
+		rowParameters.push([expandText(name), expandText(value)]);
+	}
+}
+
+function bindText(
+	text: Text,
+	bindings: Readonly<Record<string, string>>,
+	context: string,
+	failures: string[],
+): Text | undefined {
+	if (typeof text === "string") {
+		return text;
+	}
+
+	const errors = textBindingErrors(text, bindings, context);
+	failures.push(...errors);
+	if (errors.length > 0) {
+		return undefined;
+	}
+
+	return {
+		template: text.template,
+		parameters: { ...text.parameters, ...bindings },
+	};
+}
+
+function textBindingErrors(
+	text: ParameterisedText,
+	bindings: Readonly<Record<string, string>>,
+	context: string,
+): string[] {
+	const collisions = Object.keys(text.parameters)
+		.filter((name) => Object.hasOwn(bindings, name))
+		.map((name) => `${context} has a parameter collision for "${name}".`);
+	const missingNames = [...placeholderNames(text.template)].filter(
+		(name) =>
+			!Object.hasOwn(text.parameters, name) && !Object.hasOwn(bindings, name),
+	);
+	return [
+		...collisions,
+		...missingNames.map(
+			(name) => `${context} has an unresolved parameter "${name}".`,
+		),
+	];
+}
+
+function placeholderNames(template: string): Set<string> {
+	return new Set(
+		[...template.matchAll(/\{([\w-]+)\}/g)].flatMap((match) =>
+			match[1] === undefined ? [] : [match[1]],
+		),
+	);
+}
+
+function validateHeadings(
+	headings: readonly (Text | undefined)[],
+	context: string,
+	failures: string[],
+): void {
+	const seen = new Map<string, number>();
+	for (const [index, headingText] of headings.entries()) {
+		if (headingText === undefined) {
+			continue;
+		}
+
+		const position = index + 1;
+		const heading = expandText(headingText);
+		const key = heading.toLowerCase();
+		const previousPosition = seen.get(key);
+		if (previousPosition !== undefined) {
+			failures.push(
+				`${context} has duplicate expanded heading "${heading}" at positions ${previousPosition} and ${position}.`,
+			);
+			continue;
+		}
+		seen.set(key, position);
+	}
 }
 
 function validateSpecificationIdentities(specification: Specification): void {
@@ -412,29 +639,24 @@ export const materialiseTabularExamples: (
 	specification: Specification,
 ) => Example[] = validateSpecification;
 
-function materialiseExample(example: Example | TabularExamples): Example[] {
-	if (!(tabularExamplesBrand in example)) {
-		return [example];
-	}
-
-	const [headingRow] = example.table.rows;
-	if (headingRow === undefined) {
-		throw new Error(
-			`Tabular examples "${example.id}" must contain a table with at least one row.`,
-		);
-	}
-
-	return example.table.rows.map((row, rowIndex) =>
-		materialiseTabularRow(example, headingRow, row, rowIndex),
-	);
-}
-
 function materialiseTabularRow(
 	examples: TabularExamples,
 	headingRow: Row,
 	row: Row,
 	rowIndex: number,
-): Example {
+	rowBindings: Readonly<Record<string, string>>,
+	failures: string[],
+): Example | undefined {
+	const outlineContent = bindSuccessfulOutlineContent(
+		examples,
+		rowIndex,
+		rowBindings,
+		failures,
+	);
+	if (outlineContent === undefined) {
+		return undefined;
+	}
+
 	const iterationTable: ContentItem = {
 		type: "table",
 		table: table({
@@ -449,17 +671,11 @@ function materialiseTabularRow(
 			rows: [row.map((cell) => cell.value)],
 		}),
 	};
-	let content: NonEmptyArray<ContentItem> = [iterationTable];
-	if (examples.outline !== undefined) {
-		const [firstContentItem, ...remainingContentItems] =
-			materialiseOutlineContent(
-				examples.outline,
-				rowParametersFor(headingRow, row, examples.id, rowIndex),
-				examples.id,
-				rowIndex,
-			);
-		content = [firstContentItem, ...remainingContentItems, iterationTable];
-	}
+	const [firstOutlineItem, ...remainingOutlineItems] = outlineContent;
+	const content: NonEmptyArray<ContentItem> =
+		firstOutlineItem === undefined
+			? [iterationTable]
+			: [firstOutlineItem, ...remainingOutlineItems, iterationTable];
 
 	return {
 		id: generatedRowId(examples.id, rowIndex),
@@ -470,153 +686,197 @@ function materialiseTabularRow(
 	};
 }
 
-function rowParametersFor(
-	headingRow: Row,
-	row: Row,
-	exampleId: string,
+function bindSuccessfulOutlineContent(
+	examples: TabularExamples,
 	rowIndex: number,
-): Record<string, string> {
-	return Object.fromEntries(
-		headingRow.flatMap((headingCell, columnIndex) => {
-			if (headingCell.heading.published === false) {
-				return [];
-			}
+	rowBindings: Readonly<Record<string, string>>,
+	failures: string[],
+): ContentItem[] | undefined {
+	if (examples.outline === undefined) {
+		return [];
+	}
 
-			const cell = row[columnIndex];
-			if (cell === undefined) {
-				throw new Error(
-					`Tabular examples "${exampleId}" table row ${rowIndex + 1} is missing a cell.`,
-				);
-			}
+	const rowFailures: string[] = [];
+	const content = bindOutlineContent(
+		examples.outline.content,
+		rowBindings,
+		`Tabular examples "${examples.id}" source row ${rowIndex + 1}`,
+		rowFailures,
+	);
+	if (content === undefined || rowFailures.length > 0) {
+		failures.push(...rowFailures);
+		return undefined;
+	}
+	return content;
+}
 
-			return [
-				[expandText(headingCell.heading.name), expandText(cell.value)] as const,
-			];
-		}),
+function bindOutlineContent(
+	content: NonEmptyArray<ContentItem>,
+	rowBindings: Readonly<Record<string, string>>,
+	context: string,
+	failures: string[],
+): ContentItem[] | undefined {
+	let tableIndex = 0;
+	let textIndex = 0;
+	const boundContent = content.map((item) => {
+		const itemIndex = item.type === "table" ? ++tableIndex : ++textIndex;
+		return bindOutlineContentItem(
+			item,
+			rowBindings,
+			context,
+			itemIndex,
+			failures,
+		);
+	});
+	return boundContent.some((item) => item === undefined)
+		? undefined
+		: boundContent.filter(isContentItem);
+}
+
+function isContentItem(item: ContentItem | undefined): item is ContentItem {
+	return item !== undefined;
+}
+
+function bindOutlineContentItem(
+	item: ContentItem,
+	rowBindings: Readonly<Record<string, string>>,
+	context: string,
+	itemIndex: number,
+	failures: string[],
+): ContentItem | undefined {
+	if (item.type === "text") {
+		return bindOutlineText(
+			item.text,
+			rowBindings,
+			context,
+			itemIndex,
+			failures,
+		);
+	}
+
+	return bindOutlineTable(
+		item.table,
+		rowBindings,
+		context,
+		itemIndex,
+		failures,
 	);
 }
 
-function materialiseOutlineContent(
-	outline: ExampleOutline,
-	rowParameters: Readonly<Record<string, string>>,
-	exampleId: string,
-	rowIndex: number,
-): NonEmptyArray<ContentItem> {
-	const [firstContentItem, ...remainingContentItems] = outline.content;
-
-	return [
-		materialiseOutlineContentItem(
-			firstContentItem,
-			rowParameters,
-			exampleId,
-			rowIndex,
-		),
-		...remainingContentItems.map((item) =>
-			materialiseOutlineContentItem(item, rowParameters, exampleId, rowIndex),
-		),
-	];
+function bindOutlineText(
+	text: Text,
+	rowBindings: Readonly<Record<string, string>>,
+	context: string,
+	itemIndex: number,
+	failures: string[],
+): ContentItem | undefined {
+	const boundText = bindText(
+		text,
+		rowBindings,
+		`${context} outline text item ${itemIndex}`,
+		failures,
+	);
+	return boundText === undefined
+		? undefined
+		: { type: "text", text: boundText };
 }
 
-function materialiseOutlineContentItem(
-	item: ContentItem,
-	rowParameters: Readonly<Record<string, string>>,
-	exampleId: string,
-	rowIndex: number,
-): ContentItem {
-	if (item.type === "text") {
-		return {
-			type: "text",
-			text: bindRowParameters(item.text, rowParameters, exampleId, rowIndex),
-		};
+function bindOutlineTable(
+	sourceTable: Table,
+	rowBindings: Readonly<Record<string, string>>,
+	context: string,
+	itemIndex: number,
+	failures: string[],
+): ContentItem | undefined {
+	const sourceRows = sourceTable.rows;
+	const headingRow = sourceRows[0];
+	if (headingRow === undefined) {
+		return { type: "table", table: sourceTable };
 	}
 
-	const [headingRow, ...remainingSourceRows] = item.table.rows;
-	const bindRow = (row: Row): Row =>
-		row.map((cell) => ({
-			heading: {
-				...cell.heading,
-				name: bindRowParameters(
-					cell.heading.name,
-					rowParameters,
-					exampleId,
-					rowIndex,
-				),
-			},
-			value: bindRowParameters(cell.value, rowParameters, exampleId, rowIndex),
-		}));
-	const boundRows: NonEmptyArray<Row> = [
-		bindRow(headingRow),
-		...remainingSourceRows.map(bindRow),
-	];
-	const [firstRow, ...remainingBoundRows] = boundRows;
+	const tableContext = `${context} outline table ${itemIndex}`;
+	const boundHeadings = headingRow.map((cell, index) =>
+		bindText(
+			cell.heading.name,
+			rowBindings,
+			`${tableContext} heading ${index + 1}`,
+			failures,
+		),
+	);
+	validateHeadings(boundHeadings, `${tableContext}`, failures);
+	const boundRows = sourceRows.map((sourceRow, rowIndex) =>
+		sourceRow.map((cell, columnIndex) =>
+			bindText(
+				cell.value,
+				rowBindings,
+				`${tableContext} source row ${rowIndex + 1} column ${columnIndex + 1}`,
+				failures,
+			),
+		),
+	);
+	const caption =
+		sourceTable.caption === undefined
+			? undefined
+			: bindText(
+					sourceTable.caption,
+					rowBindings,
+					`${tableContext} caption`,
+					failures,
+				);
+	if (!isCompleteBoundTable(boundHeadings, boundRows, sourceTable, caption)) {
+		return undefined;
+	}
+
+	const [firstBoundRow, ...remainingBoundRows] = boundRows;
+	if (firstBoundRow === undefined) {
+		return undefined;
+	}
 	const tableRows: NonEmptyArray<Text[]> = [
-		firstRow.map((cell) => cell.value),
-		...remainingBoundRows.map((row) => row.map((cell) => cell.value)),
+		firstBoundRow.filter(isText),
+		...remainingBoundRows.map((boundRow) => boundRow.filter(isText)),
 	];
 
 	return {
 		type: "table",
 		table: table({
-			...(item.table.caption === undefined
-				? {}
-				: {
-						caption: bindRowParameters(
-							item.table.caption,
-							rowParameters,
-							exampleId,
-							rowIndex,
-						),
-					}),
-			headings: headingRow.map((cell) =>
-				cell.heading.published === false
-					? unpublished(
-							bindRowParameters(
-								cell.heading.name,
-								rowParameters,
-								exampleId,
-								rowIndex,
-							),
-						)
-					: bindRowParameters(
-							cell.heading.name,
-							rowParameters,
-							exampleId,
-							rowIndex,
-						),
-			),
+			...(caption === undefined ? {} : { caption }),
+			headings: headingInputs(headingRow, boundHeadings),
 			rows: tableRows,
 		}),
 	};
 }
 
-function bindRowParameters(
-	text: Text,
-	rowParameters: Readonly<Record<string, string>>,
-	exampleId: string,
-	rowIndex: number,
-): Text {
-	if (typeof text === "string") {
-		return text;
-	}
+function isCompleteBoundTable(
+	headings: readonly (Text | undefined)[],
+	rows: readonly (readonly (Text | undefined)[])[],
+	sourceTable: Table,
+	caption: Text | undefined,
+): boolean {
+	return (
+		headings.every(isText) &&
+		rows.every((row) => row.every(isText)) &&
+		(sourceTable.caption === undefined || caption !== undefined)
+	);
+}
 
-	for (const name of Object.keys(text.parameters)) {
-		if (Object.hasOwn(rowParameters, name)) {
-			throw new Error(
-				`Tabular examples "${exampleId}" row ${rowIndex + 1} has a parameter collision for "${name}".`,
-			);
+function headingInputs(
+	sourceHeadings: Row,
+	boundHeadings: readonly (Text | undefined)[],
+): HeadingInput[] {
+	const result: HeadingInput[] = [];
+	for (const [index, heading] of boundHeadings.entries()) {
+		if (heading === undefined) {
+			continue;
 		}
-	}
-
-	const parameters = { ...text.parameters, ...rowParameters };
-	const unresolvedParameter = findUnresolvedParameter({
-		template: text.template,
-		parameters,
-	});
-	if (unresolvedParameter !== undefined) {
-		throw new Error(
-			`Tabular examples "${exampleId}" row ${rowIndex + 1} has an unresolved parameter "${unresolvedParameter}".`,
+		result.push(
+			sourceHeadings[index]?.heading.published === false
+				? unpublished(heading)
+				: heading,
 		);
 	}
+	return result;
+}
 
-	return { template: text.template, parameters };
+function isText(text: Text | undefined): text is Text {
+	return text !== undefined;
 }

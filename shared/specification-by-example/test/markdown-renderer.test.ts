@@ -9,6 +9,7 @@ import {
 	table,
 	tabularExamples,
 	unpublished,
+	validateSpecification,
 } from "../src/specification-by-example.ts";
 
 test("renderSpecification expands parameterised text", () => {
@@ -491,13 +492,24 @@ test("renderSpecification rejects unknown placeholders in table headers and cell
 		],
 	});
 
+	const parameterisedHeadingTable = table({
+		headings: [{ template: "{missing}", parameters: {} }],
+		rows: [["value"]],
+	});
 	assert.throws(
 		() =>
-			table({
-				headings: [{ template: "{missing}", parameters: {} }],
-				rows: [["value"]],
-			}),
-		{ message: "Unknown example placeholder: {missing}" },
+			validateSpecification(
+				tableSpecification({
+					type: "table",
+					table: parameterisedHeadingTable,
+				}),
+			),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Example "unknown-table-placeholder" ordinary example table 1 heading 1 has an unresolved parameter "missing".',
+			].join("\n"),
+		},
 	);
 
 	assert.throws(
