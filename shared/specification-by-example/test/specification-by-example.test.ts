@@ -111,6 +111,37 @@ test("assertUniqueExampleIds rejects duplicate IDs", () => {
 	);
 });
 
+test("validateSpecification materialises examples and is aliased by materialiseExamples", () => {
+	assert.equal(materialiseExamples, validateSpecification);
+
+	const tabularExample = tabularExamples({
+		id: "validated-rows",
+		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+	});
+	const specification: Specification = {
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [example, tabularExample] }],
+	};
+	const materialised = validateSpecification(specification);
+
+	assert.deepEqual(
+		materialised.map((item) => item.id),
+		["sample", "validated-rows-row1", "validated-rows-row2"],
+	);
+	assert.equal(materialised[0], example);
+
+	const invalidSpecification: Specification = {
+		title: "Specification",
+		rules: [{ definition: "Rule", examples: [example, { ...example }] }],
+	};
+	assert.throws(() => validateSpecification(invalidSpecification), {
+		message: "Duplicate example ID: sample",
+	});
+	assert.throws(() => materialiseExamples(invalidSpecification), {
+		message: "Duplicate example ID: sample",
+	});
+});
+
 test("materialiseExamples expands tabular rows while preserving table metadata", () => {
 	const associatedData = { source: "shared" };
 	const sourceTable = table({
