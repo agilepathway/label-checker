@@ -873,6 +873,84 @@ test("invalid published source headings do not suppress source cell binding erro
 	);
 });
 
+test("outline parameter collisions do not suppress independent duplicate headings", () => {
+	const tabularExample = tabularExamples({
+		id: "proto-collision-and-duplicate-headings",
+		table: table({ headings: ["__proto__"], rows: [["available"]] }),
+		outline: {
+			content: [
+				{
+					type: "text",
+					text: {
+						template: "Text",
+						parameters: Object.fromEntries([["__proto__", "existing"]]),
+					},
+				},
+				{
+					type: "table",
+					table: table({
+						headings: ["Name", "name"],
+						rows: [["one", "two"]],
+					}),
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline text item 1 has a parameter collision for "__proto__".',
+				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline table 1 has duplicate expanded heading "name" at positions 1 and 2.',
+			].join("\n"),
+		},
+	);
+});
+
+test("outline cell binding errors do not suppress independent duplicate headings", () => {
+	const tabularExample = tabularExamples({
+		id: "outline-cell-and-duplicate-headings",
+		table: table({ headings: ["kind"], rows: [["major"]] }),
+		outline: {
+			content: [
+				{
+					type: "table",
+					table: table({
+						headings: [
+							{ template: "Expected {kind}", parameters: {} },
+							"expected MAJOR",
+						],
+						rows: [
+							[{ template: "{missing-cell}", parameters: {} }, "available"],
+						],
+					}),
+				},
+			],
+		},
+	});
+
+	assert.throws(
+		() =>
+			validateSpecification({
+				title: "Specification",
+				rules: [{ definition: "Rule", examples: [tabularExample] }],
+			}),
+		{
+			message: [
+				"Specification validation failed:",
+				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 has duplicate expanded heading "expected MAJOR" at positions 1 and 2.',
+				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 source row 1 column 1 has an unresolved parameter "missing-cell".',
+			].join("\n"),
+		},
+	);
+});
+
 test("failed source rows skip their outline checks while later rows are validated", () => {
 	const tabularExample = tabularExamples({
 		id: "row-binding-failures",

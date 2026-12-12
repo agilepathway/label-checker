@@ -383,28 +383,20 @@ function materialiseAndValidateTabularExample(
 	}
 
 	const context = `Tabular examples "${example.id}" source iteration table`;
-	validateHeadings(
-		headingRow.map((cell, index) =>
-			bindText(
-				cell.heading.name,
-				{},
-				`${context} heading ${index + 1}`,
-				failures,
-			),
-		),
-		context,
-		failures,
-	);
-
 	const columns = headingRow.map((cell, index) => ({
 		published: cell.heading.published !== false,
 		name: bindText(
 			cell.heading.name,
 			{},
 			`${context} heading ${index + 1}`,
-			[],
+			failures,
 		),
 	}));
+	validateHeadings(
+		columns.map((column) => column.name),
+		context,
+		failures,
+	);
 	return example.table.rows.flatMap((row, rowIndex) =>
 		materialiseSourceRow(example, headingRow, columns, row, rowIndex, failures),
 	);
