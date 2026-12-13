@@ -1,4 +1,5 @@
 import type {
+	ContentItem,
 	Example,
 	Rule,
 	Specification,
@@ -39,20 +40,28 @@ function renderTable(table: Table): string {
 		: renderedTable;
 }
 
-function renderExample(example: Example): string {
-	const content = example.content.map((item) => {
+function renderContent(content: readonly ContentItem[]): string[] {
+	return content.map((item) => {
 		if (item.type === "text") {
 			return expandText(item.text);
 		}
 
 		return renderTable(item.table);
 	});
+}
 
-	return ["### Example", ...content].join("\n\n");
+function renderExample(example: Example): string {
+	return ["### Example", ...renderContent(example.content)].join("\n\n");
 }
 
 function renderTabularExamples(examples: TabularExamples): string {
-	return ["### Example", renderTable(examples.table)].join("\n\n");
+	return [
+		"### Example",
+		...(examples.outline === undefined
+			? []
+			: renderContent(examples.outline.content)),
+		renderTable(examples.table),
+	].join("\n\n");
 }
 
 function renderRule(rule: Rule): string {

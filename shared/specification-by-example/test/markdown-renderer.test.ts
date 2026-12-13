@@ -216,7 +216,84 @@ test("renderSpecification preserves ordered content, tables, rules, and examples
 	);
 });
 
-test("renderSpecification renders tabular examples as one source table", () => {
+test("renderSpecification renders tabular examples with outline text", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["Input", "Result"],
+							rows: [
+								["one", "first"],
+								["two", "second"],
+							],
+						}),
+						outline: {
+							content: [
+								{ type: "text", text: "When an input is processed." },
+								{ type: "text", text: "Then its result is produced." },
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/### Example\n\nWhen an input is processed\.\n\nThen its result is produced\.\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
+	);
+});
+
+test("renderSpecification preserves outline content order before the iteration table", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							caption: "Outcomes",
+							headings: ["Input", "Result"],
+							rows: [
+								["one", "first"],
+								["two", "second"],
+							],
+						}),
+						outline: {
+							content: [
+								{ type: "text", text: "Before the collective table." },
+								{
+									type: "table",
+									table: table({
+										caption: "Shared conditions",
+										headings: ["Condition"],
+										rows: [["The service is available."]],
+									}),
+								},
+								{ type: "text", text: "After the collective table." },
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/### Example\n\nBefore the collective table\.\n\nShared conditions\n\n\| Condition \|\n\|---\|\n\| The service is available\. \|\n\nAfter the collective table\.\n\nOutcomes\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
+	);
+});
+
+test("renderSpecification renders tabular examples without an outline as before", () => {
 	const specification: Specification = {
 		title: "A specification",
 		rules: [
@@ -239,9 +316,28 @@ test("renderSpecification renders tabular examples as one source table", () => {
 		],
 	};
 
-	assert.match(
+	assert.equal(
 		renderSpecification(specification),
-		/### Example\n\nOutcomes\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
+		[
+			"# A specification",
+			"",
+			"---",
+			"",
+			"## Rule",
+			"",
+			"The rule.",
+			"",
+			"### Example",
+			"",
+			"Outcomes",
+			"",
+			"| Input | Result |",
+			"|---|---|",
+			"| one | first |",
+			"| two | second |",
+			"",
+			"---",
+		].join("\n"),
 	);
 });
 
