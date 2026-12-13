@@ -138,6 +138,49 @@ const basicIncrementMappingRule: Rule = {
 	],
 };
 
+const unknownIncrementNameOutline: ExampleOutline = {
+	content: [
+		{
+			type: "text",
+			text: "**Given** the following increment names are configured:",
+		},
+		{
+			type: "table",
+			table: table({
+				headings: ["Input", "Configured name"],
+				rows: [
+					["major-increment-name", "release:major"],
+					["minor-increment-name", "release:minor"],
+					["patch-increment-name", "release:patch"],
+				],
+			}),
+		},
+		{
+			type: "text",
+			text: {
+				template: "**When** the resolver receives `{increment-name}`",
+				parameters: {},
+			},
+		},
+		{ type: "text", text: "**Then** resolution fails." },
+	],
+};
+
+const unknownIncrementNameRule: Rule = {
+	definition:
+		"The resolver fails when `increment-name` does not match any of the three specified increment names.",
+	examples: [
+		tabularExamples({
+			id: "unknown-increment-name",
+			table: table({
+				headings: ["increment-name"],
+				rows: [["release:other"], ["major-version"], ["hotfix"]],
+			}),
+			outline: unknownIncrementNameOutline,
+		}),
+	],
+};
+
 export const semanticVersionIncrementResolverSpecification: Specification = {
 	title: "Semantic version increment resolver",
 	overview:
@@ -146,5 +189,6 @@ export const semanticVersionIncrementResolverSpecification: Specification = {
 		caseInsensitiveDuplicateNamesRule,
 		emptyIncrementNameRule,
 		basicIncrementMappingRule,
+		unknownIncrementNameRule,
 	],
 };
