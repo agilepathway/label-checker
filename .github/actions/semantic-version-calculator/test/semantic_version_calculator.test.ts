@@ -48,13 +48,16 @@ test("published semantic-version calculation specification is up to date", async
 test("calculating-next-version registers one example per table row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
-	).filter((example) => example.id.startsWith("calculating-next-version-row"));
+	).filter((example) =>
+		example.id.startsWith("calculating-next-version-tabularexamplerow"),
+	);
 
 	assert.deepEqual(
 		examples.map((example) => example.id),
 		Array.from(
 			{ length: 12 },
-			(_unused, index) => `calculating-next-version-row${index + 1}`,
+			(_unused, index) =>
+				`calculating-next-version-tabularexamplerow${index + 1}`,
 		),
 	);
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
@@ -63,13 +66,15 @@ test("calculating-next-version registers one example per table row", () => {
 test("version-tag-format registers one example per table row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
-	).filter((example) => example.id.startsWith("version-tag-format-row"));
+	).filter((example) =>
+		example.id.startsWith("version-tag-format-tabularexamplerow"),
+	);
 
 	assert.deepEqual(
 		examples.map((example) => example.id),
 		Array.from(
 			{ length: 10 },
-			(_unused, index) => `version-tag-format-row${index + 1}`,
+			(_unused, index) => `version-tag-format-tabularexamplerow${index + 1}`,
 		),
 	);
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
@@ -79,14 +84,15 @@ test("requested-increment-values registers one example per table row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
-		example.id.startsWith("requested-increment-values-row"),
+		example.id.startsWith("requested-increment-values-tabularexamplerow"),
 	);
 
 	assert.deepEqual(
 		examples.map((example) => example.id),
 		Array.from(
 			{ length: 12 },
-			(_unused, index) => `requested-increment-values-row${index + 1}`,
+			(_unused, index) =>
+				`requested-increment-values-tabularexamplerow${index + 1}`,
 		),
 	);
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
@@ -96,7 +102,9 @@ test("highest-existing-semantic-version-tag registers one example per table row"
 	const examples = materialiseTabularExamples(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
-		example.id.startsWith("highest-existing-semantic-version-tag-row"),
+		example.id.startsWith(
+			"highest-existing-semantic-version-tag-tabularexamplerow",
+		),
 	);
 
 	assert.deepEqual(
@@ -104,7 +112,7 @@ test("highest-existing-semantic-version-tag registers one example per table row"
 		Array.from(
 			{ length: 5 },
 			(_unused, index) =>
-				`highest-existing-semantic-version-tag-row${index + 1}`,
+				`highest-existing-semantic-version-tag-tabularexamplerow${index + 1}`,
 		),
 	);
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
@@ -130,15 +138,19 @@ async function runCalculatorExample(example: Example): Promise<void> {
 		await runCalculatorRowExample(example, testNextVersion);
 		return;
 	}
-	if (example.id.startsWith("version-tag-format-row")) {
+	if (example.id.startsWith("version-tag-format-tabularexamplerow")) {
 		await runCalculatorRowExample(example, testTagFormat);
 		return;
 	}
-	if (example.id.startsWith("requested-increment-values-row")) {
+	if (example.id.startsWith("requested-increment-values-tabularexamplerow")) {
 		await runCalculatorRowExample(example, testRequestedIncrement);
 		return;
 	}
-	if (example.id.startsWith("highest-existing-semantic-version-tag-row")) {
+	if (
+		example.id.startsWith(
+			"highest-existing-semantic-version-tag-tabularexamplerow",
+		)
+	) {
 		await runCalculatorRowExample(example, testHighestTag);
 		return;
 	}
