@@ -181,6 +181,47 @@ const unknownIncrementNameRule: Rule = {
 	],
 };
 
+const caseInsensitiveIncrementNameOutline: ExampleOutline = {
+	content: [
+		{
+			type: "text",
+			text: {
+				template:
+					"**Given** the configured `major-increment-name` is `{major-increment-name}`",
+				parameters: { "major-increment-name": "release:major" },
+			},
+		},
+		{
+			type: "text",
+			text: {
+				template: "**When** the resolver receives `{increment-name}`",
+				parameters: {},
+			},
+		},
+		{
+			type: "text",
+			text: {
+				template: "**Then** it resolves `{increment-name}` to `major`",
+				parameters: {},
+			},
+		},
+	],
+};
+
+const caseInsensitiveIncrementNameRule: Rule = {
+	definition: "The resolver matches increment names without regard to case.",
+	examples: [
+		tabularExamples({
+			id: "case-insensitive-increment-name",
+			table: table({
+				headings: ["increment-name"],
+				rows: [["release:major"], ["Release:Major"], ["RELEASE:MAJOR"]],
+			}),
+			outline: caseInsensitiveIncrementNameOutline,
+		}),
+	],
+};
+
 export const semanticVersionIncrementResolverSpecification: Specification = {
 	title: "Semantic version increment resolver",
 	overview:
@@ -190,5 +231,6 @@ export const semanticVersionIncrementResolverSpecification: Specification = {
 		emptyIncrementNameRule,
 		basicIncrementMappingRule,
 		unknownIncrementNameRule,
+		caseInsensitiveIncrementNameRule,
 	],
 };

@@ -182,6 +182,49 @@ test("unknown increment-name example materialises one example per unknown name",
 	}
 });
 
+test("case-insensitive increment-name example materialises one example per case", () => {
+	const examples = materialiseTabularExamples(
+		semanticVersionIncrementResolverSpecification,
+	).filter((example) =>
+		example.id.startsWith("case-insensitive-increment-name-tabularexamplerow"),
+	);
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 3 },
+			(_unused, index) =>
+				`case-insensitive-increment-name-tabularexamplerow${index + 1}`,
+		),
+	);
+	assert.deepEqual(
+		examples.map((example) =>
+			cellAt(soleTable(example).rows[0], "increment-name"),
+		),
+		["release:major", "Release:Major", "RELEASE:MAJOR"],
+	);
+
+	for (const example of examples) {
+		assert.deepEqual(
+			example.content.map((item) => item.type),
+			["text", "text", "text", "table"],
+		);
+		assert.equal(
+			expandText(allText(example)[0]),
+			"**Given** the configured `major-increment-name` is `release:major`",
+		);
+		const incrementName = cellAt(soleTable(example).rows[0], "increment-name");
+		assert.equal(
+			expandText(allText(example)[1]),
+			`**When** the resolver receives \`${incrementName}\``,
+		);
+		assert.equal(
+			expandText(allText(example)[2]),
+			`**Then** it resolves \`${incrementName}\` to \`major\``,
+		);
+	}
+});
+
 test("resolves default increment names without regard to case", async () => {
 	const result = await runAction({
 		...defaultNames,
@@ -247,6 +290,12 @@ function runResolverExample(example: Example): Promise<void> {
 
 	if (example.id.startsWith("unknown-increment-name-tabularexamplerow")) {
 		return testUnknownIncrementNameExample(example);
+	}
+
+	if (
+		example.id.startsWith("case-insensitive-increment-name-tabularexamplerow")
+	) {
+		return testCaseInsensitiveIncrementNameExample(example);
 	}
 
 	if (isDistinctIncrementNamesExample(example)) {
@@ -336,6 +385,35 @@ async function testUnknownIncrementNameExample(
 		`${example.id}: expected the unknown-name error; ${result.stderr}`,
 	);
 	assert.equal(result.output, "", `${example.id}: expected no output`);
+}
+
+async function testCaseInsensitiveIncrementNameExample(
+	example: Example,
+): Promise<void> {
+	const [row] = soleTable(example).rows;
+	if (row === undefined) {
+		throw new Error(`Example "${example.id}" has no table row.`);
+	}
+	const [given] = allText(example);
+	if (given === undefined || typeof given === "string") {
+		throw new Error(`Example "${example.id}" has no parameterised Given.`);
+	}
+	const majorIncrementName = given.parameters["major-increment-name"];
+	if (majorIncrementName === undefined) {
+		throw new Error(
+			`Example "${example.id}" has no configured major increment name.`,
+		);
+	}
+
+	const incrementName = cellAt(row, "increment-name");
+	const result = await runAction({
+		...defaultNames,
+		"INPUT_MAJOR-INCREMENT-NAME": majorIncrementName,
+		"INPUT_INCREMENT-NAME": incrementName,
+	});
+
+	assert.equal(result.status, 0, `${example.id}: ${result.stderr}`);
+	assert.equal(result.output, "increment=major\n", example.id);
 }
 
 async function testEmptyIncrementName(
