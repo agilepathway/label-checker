@@ -13,7 +13,10 @@ import type {
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
 	cellAt,
+	expandText,
+	materialiseTabularExamples,
 	soleTable,
+	textAt,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
 
@@ -44,6 +47,29 @@ test("published semantic-version increment resolver specification is up to date"
 		expectedMarkdown,
 		"Published semantic-version-increment-resolver.md is stale. Regenerate it with:\n" +
 			"node .github/actions/semantic-version-increment-resolver/test/publish-semantic-version-increment-resolver-spec.ts",
+	);
+});
+
+test("empty increment-name example registers one row for each resolver input", () => {
+	const examples = materialiseTabularExamples(
+		semanticVersionIncrementResolverSpecification,
+	).filter((example) => example.id.startsWith("empty-increment-name-row"));
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 4 },
+			(_unused, index) => `empty-increment-name-row${index + 1}`,
+		),
+	);
+	assert.deepEqual(
+		examples.map((example) => cellAt(soleTable(example).rows[0], "input-name")),
+		[
+			"major-increment-name",
+			"minor-increment-name",
+			"patch-increment-name",
+			"increment-name",
+		],
 	);
 });
 
@@ -101,20 +127,68 @@ test("rejects empty and unknown names", async () => {
 	assert.equal(unknownName.output, "");
 });
 
-async function runResolverExample(example: Example): Promise<void> {
-	if (
-		example.id.startsWith("case-insensitive-duplicate-names-row") ||
-		example.id.startsWith("distinct-increment-names-row")
-	) {
-		const [row] = soleTable(example).rows;
-		if (row === undefined) {
-			throw new Error(`Example "${example.id}" has no table row.`);
-		}
-		await testDistinctIncrementNames(row);
-		return;
+function runResolverExample(example: Example): Promise<void> {
+	if (example.id.startsWith("empty-increment-name-row")) {
+		return testEmptyIncrementNameExample(example);
+	}
+
+	if (isDistinctIncrementNamesExample(example)) {
+		return testDistinctIncrementNamesExample(example);
 	}
 
 	throw new Error(`Unexpected semantic-version example: ${example.id}`);
+}
+
+function isDistinctIncrementNamesExample(example: Example): boolean {
+	return (
+		example.id.startsWith("case-insensitive-duplicate-names-row") ||
+		example.id.startsWith("distinct-increment-names-row")
+	);
+}
+
+async function testEmptyIncrementNameExample(example: Example): Promise<void> {
+	const [row] = soleTable(example).rows;
+	if (row === undefined) {
+		throw new Error(`Example "${example.id}" has no table row.`);
+	}
+	const inputName = cellAt(row, "input-name");
+	assert.deepEqual(
+		example.content.map((item) => item.type),
+		["text", "text", "table"],
+	);
+	assert.equal(
+		expandText(textAt(example, 0)),
+		`**When** the resolver receives an empty or whitespace-only ${inputName} input`,
+	);
+	assert.equal(expandText(textAt(example, 1)), "**Then** resolution fails.");
+	await testEmptyIncrementName(inputName);
+}
+
+async function testEmptyIncrementName(inputName: string): Promise<void> {
+	const result = await runAction({
+		...defaultNames,
+		"INPUT_INCREMENT-NAME": "release:major",
+		[`INPUT_${inputName.toUpperCase()}`]: " \t",
+	});
+
+	assert.equal(result.status, 1);
+	assert.match(
+		result.stderr,
+		new RegExp(
+			`Input \`${inputName}\` must not be empty or contain only whitespace`,
+		),
+	);
+	assert.equal(result.output, "");
+}
+
+async function testDistinctIncrementNamesExample(
+	example: Example,
+): Promise<void> {
+	const [row] = soleTable(example).rows;
+	if (row === undefined) {
+		throw new Error(`Example "${example.id}" has no table row.`);
+	}
+	await testDistinctIncrementNames(row);
 }
 
 async function testDistinctIncrementNames(row: Row): Promise<void> {
