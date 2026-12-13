@@ -1,4 +1,5 @@
 import type {
+	ExampleOutline,
 	Rule,
 	Specification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
@@ -51,9 +52,42 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 	],
 };
 
+const emptyIncrementNameOutline: ExampleOutline = {
+	content: [
+		{
+			type: "text",
+			text: {
+				template:
+					"**When** the resolver receives an empty or whitespace-only {input-name} input",
+				parameters: {},
+			},
+		},
+		{ type: "text", text: "**Then** resolution fails." },
+	],
+};
+
+const emptyIncrementNameRule: Rule = {
+	definition: "Increment names must not be empty or contain only whitespace.",
+	examples: [
+		tabularExamples({
+			id: "empty-increment-name",
+			table: table({
+				headings: ["input-name"],
+				rows: [
+					["major-increment-name"],
+					["minor-increment-name"],
+					["patch-increment-name"],
+					["increment-name"],
+				],
+			}),
+			outline: emptyIncrementNameOutline,
+		}),
+	],
+};
+
 export const semanticVersionIncrementResolverSpecification: Specification = {
 	title: "Semantic version increment resolver",
 	overview:
 		"The resolver allows consumers to configure their own names for semantic version increments, resolving them to consistent increment names (`major`, `minor`, `patch`) expected by subsequent stages of the release workflow.\n\nThe resolver provides default input increment names `release:major`, `release:minor` and `release:patch` to avoid potential naming collisions with other tools, such as Dependabot, which automatically applies labels named `major`, `minor` and `patch` to relevant pull requests.",
-	rules: [caseInsensitiveDuplicateNamesRule],
+	rules: [caseInsensitiveDuplicateNamesRule, emptyIncrementNameRule],
 };
