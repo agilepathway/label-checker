@@ -210,20 +210,14 @@ export function cellAtAnyOf(row: Row, ...headings: string[]): string {
 	return expandText(rawCellAtAnyOf(row, ...headings));
 }
 
-export function textAt(example: Example, index: number): Text {
-	const texts = example.content.filter((item) => item.type === "text");
-	const item = texts[index];
-	if (item === undefined) {
-		throw new Error(
-			`Example "${example.id}" has ${texts.length} text item${texts.length === 1 ? "" : "s"}; textAt() index ${index} is out of range.`,
-		);
-	}
-
-	return item.text;
+export function allText(example: Example): readonly Text[] {
+	return example.content
+		.filter((item) => item.type === "text")
+		.map((item) => item.text);
 }
 
 export function soleText(example: Example): Text {
-	const texts = example.content.filter((item) => item.type === "text");
+	const texts = allText(example);
 	const [soleTextItem] = texts;
 
 	if (soleTextItem === undefined) {
@@ -234,27 +228,21 @@ export function soleText(example: Example): Text {
 
 	if (texts.length > 1) {
 		throw new Error(
-			`Example "${example.id}" contains multiple text items; soleText() requires exactly one. Use textAt() to select a text item by position.`,
+			`Example "${example.id}" contains multiple text items; soleText() requires exactly one. Use allText(example)[index] to select a text item by position.`,
 		);
 	}
 
-	return soleTextItem.text;
+	return soleTextItem;
 }
 
-export function tableAt(example: Example, index: number): Table {
-	const tables = example.content.filter((item) => item.type === "table");
-	const item = tables[index];
-	if (item === undefined) {
-		throw new Error(
-			`Example "${example.id}" has ${tables.length} table${tables.length === 1 ? "" : "s"}; tableAt() index ${index} is out of range.`,
-		);
-	}
-
-	return item.table;
+export function allTables(example: Example): readonly Table[] {
+	return example.content
+		.filter((item) => item.type === "table")
+		.map((item) => item.table);
 }
 
 export function soleTable(example: Example): Table {
-	const tables = example.content.filter((item) => item.type === "table");
+	const tables = allTables(example);
 	const [soleTableItem] = tables;
 
 	if (soleTableItem === undefined) {
@@ -265,11 +253,11 @@ export function soleTable(example: Example): Table {
 
 	if (tables.length > 1) {
 		throw new Error(
-			`Example "${example.id}" contains multiple tables; soleTable() requires exactly one. Use tableAt() to select a table by position.`,
+			`Example "${example.id}" contains multiple tables; soleTable() requires exactly one. Use allTables(example)[index] to select a table by position.`,
 		);
 	}
 
-	return soleTableItem.table;
+	return soleTableItem;
 }
 
 function assertValidTabularExamples(examples: TabularExamples): readonly Row[] {

@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import { renderSpecification } from "../src/markdown-renderer.ts";
 import {
+	allTables,
+	allText,
 	cellAt,
 	cellAtAnyOf,
 	type Example,
@@ -19,10 +21,9 @@ import {
 	soleTable,
 	soleText,
 	type Table,
+	type Text,
 	table,
-	tableAt,
 	tabularExamples,
-	textAt,
 	unpublished,
 	validateSpecification,
 } from "../src/specification-by-example.ts";
@@ -187,7 +188,7 @@ test("materialiseTabularExamples expands tabular rows while preserving table met
 	assert.ok(secondExample);
 	assert.equal(firstExample.associatedData, associatedData);
 	assert.equal(secondExample.associatedData, associatedData);
-	assert.deepEqual(tableAt(firstExample, 0).rows, [
+	assert.deepEqual(allTables(firstExample)[0].rows, [
 		[
 			{ heading: { name: "Starting version" }, value: "v1.0.0" },
 			{
@@ -197,9 +198,9 @@ test("materialiseTabularExamples expands tabular rows while preserving table met
 			{ heading: { name: "Result" }, value: "v1.0.1" },
 		],
 	]);
-	assert.equal(tableAt(firstExample, 0).caption, "Version outcomes");
+	assert.equal(allTables(firstExample)[0].caption, "Version outcomes");
 	assert.deepEqual(
-		tableAt(secondExample, 0).rows[0].map((cell) => cell.value),
+		allTables(secondExample)[0].rows[0].map((cell) => cell.value),
 		["v1.0.1", "case-two", "v1.0.2"],
 	);
 	assert.equal(sourceTable.rows.length, 2);
@@ -253,8 +254,8 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 		firstExample.content.map((item) => item.type),
 		["text", "table", "table"],
 	);
-	const firstText = textAt(firstExample, 0);
-	const secondText = textAt(secondExample, 0);
+	const firstText = allText(firstExample)[0];
+	const secondText = allText(secondExample)[0];
 	assert.ok(typeof firstText !== "string");
 	assert.ok(typeof secondText !== "string");
 	assert.deepEqual(firstText, {
@@ -275,7 +276,7 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 	});
 	assert.notEqual(firstText.parameters, secondText.parameters);
 
-	const firstOutlineTable = tableAt(firstExample, 0);
+	const firstOutlineTable = allTables(firstExample)[0];
 	assert.equal(firstOutlineTable.caption, "Results for increment-name");
 	assert.equal(
 		firstOutlineTable.rows[0][0].heading.name,
@@ -286,7 +287,7 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 		parameters: { "increment-name": "major", increment: "1" },
 	});
 	assert.deepEqual(
-		tableAt(firstExample, 1).rows[0].map((cell) => cell.value),
+		allTables(firstExample)[1].rows[0].map((cell) => cell.value),
 		["major", "case-one", { template: "{value}", parameters: { value: "1" } }],
 	);
 	assert.deepEqual(outline.content[0], { type: "text", text: outlineText });
@@ -327,7 +328,7 @@ test("materialiseTabularExamples binds a source heading named __proto__", () => 
 		rules: [{ definition: "Rule", examples: [tabularExample] }],
 	});
 	assert.ok(materialised);
-	const outlineTable = tableAt(materialised, 0);
+	const outlineTable = allTables(materialised)[0];
 	assert.equal(outlineTable.rows[0][0].heading.name, "__proto__");
 	assert.equal(expandText(outlineTable.rows[0][0].value), "available");
 });
@@ -348,7 +349,7 @@ test("materialiseTabularExamples leaves row parameterisation untouched without a
 	});
 
 	assert.ok(materialised);
-	assert.deepEqual(tableAt(materialised, 0).rows[0][0].value, value);
+	assert.deepEqual(allTables(materialised)[0].rows[0][0].value, value);
 });
 
 test("materialiseTabularExamples reports outline parameter collisions, including unused keys", () => {
@@ -1313,107 +1314,63 @@ test("exact and AnyOf lookup APIs have distinct TypeScript signatures", () => {
 	void verifyLookupTypes;
 });
 
-test("textAt returns the text payload at the requested index", () => {
-	assert.deepEqual(textAt(example, 0), {
-		template: "A {value}",
-		parameters: { value: "test" },
-	});
-});
-
-test("textAt returns literal text", () => {
-	assert.equal(textAt(literalExample, 0), "A literal value");
-});
-
-test("textAt reports an out-of-range index", () => {
-	assert.throws(() => textAt(example, 2), {
-		message:
-			'Example "sample" has 1 text item; textAt() index 2 is out of range.',
-	});
-});
-
-test("textAt indexes text items regardless of intervening tables", () => {
+test("allText returns text payloads in content order in a fresh array", () => {
+	const firstText: Text = {
+		template: "First {value}",
+		parameters: { value: "text" },
+	};
 	const interleavedExample: Example = {
 		id: "interleaved",
 		content: [
+			{ type: "text", text: firstText },
 			{ type: "table", table: table({ headings: ["First"], rows: [["one"]] }) },
-			{ type: "text", text: "First text" },
+			{ type: "text", text: "Second text" },
 			{
 				type: "table",
 				table: table({ headings: ["Second"], rows: [["two"]] }),
 			},
-			{ type: "text", text: "Second text" },
 		],
 	};
+	const texts = allText(interleavedExample);
 
-	assert.equal(textAt(interleavedExample, 0), "First text");
-	assert.equal(textAt(interleavedExample, 1), "Second text");
+	assert.deepEqual(texts, [
+		{ template: "First {value}", parameters: { value: "text" } },
+		"Second text",
+	]);
+	assert.equal(texts[0], firstText);
+	assert.notEqual(texts, allText(interleavedExample));
 });
 
-test("textAt reports the number of available text items", () => {
-	assert.throws(() => textAt(example, 1), {
-		message:
-			'Example "sample" has 1 text item; textAt() index 1 is out of range.',
-	});
+test("allText returns literal text and an empty collection when there are no text items", () => {
+	assert.deepEqual(allText(literalExample), ["A literal value"]);
+	assert.deepEqual(allText(tableFirstExample), []);
 });
 
-test("textAt reports when there are no text items", () => {
-	assert.throws(() => textAt(tableFirstExample, 0), {
-		message:
-			'Example "table-first" has 0 text items; textAt() index 0 is out of range.',
-	});
-});
-
-test("textAt reports the plural count when an index exceeds multiple text items", () => {
-	const multipleTextsExample: Example = {
-		id: "multiple-texts",
-		content: [
-			{ type: "text", text: "First" },
-			{
-				type: "table",
-				table: table({ headings: ["Heading"], rows: [["value"]] }),
-			},
-			{ type: "text", text: "Second" },
-		],
-	};
-
-	assert.throws(() => textAt(multipleTextsExample, 2), {
-		message:
-			'Example "multiple-texts" has 2 text items; textAt() index 2 is out of range.',
-	});
-});
-
-test("tableAt returns the table payload at the requested index", () => {
-	assert.deepEqual(tableAt(example, 0), {
-		rows: [[{ heading: { name: "Heading" }, value: "value" }]],
-	});
-});
-
-test("tableAt indexes tables regardless of intervening text", () => {
+test("allTables returns table references in content order in a fresh array", () => {
+	const firstTable = table({ headings: ["First"], rows: [["one"]] });
+	const secondTable = table({ headings: ["Second"], rows: [["two"]] });
 	const interleavedExample: Example = {
 		id: "interleaved",
 		content: [
 			{ type: "text", text: "Before" },
-			{ type: "table", table: table({ headings: ["First"], rows: [["one"]] }) },
+			{ type: "table", table: firstTable },
 			{ type: "text", text: "Between" },
-			{
-				type: "table",
-				table: table({ headings: ["Second"], rows: [["two"]] }),
-			},
+			{ type: "table", table: secondTable },
 		],
 	};
+	const tables = allTables(interleavedExample);
 
-	assert.equal(tableAt(interleavedExample, 0).rows[0][0].value, "one");
-	assert.equal(tableAt(interleavedExample, 1).rows[0][0].value, "two");
+	assert.deepEqual(tables, [firstTable, secondTable]);
+	assert.equal(tables[0], firstTable);
+	assert.notEqual(tables, allTables(interleavedExample));
 });
 
-test("tableAt returns a table at the start of an example", () => {
-	assert.deepEqual(tableAt(tableFirstExample, 0), {
-		rows: [[{ heading: { name: "Heading" }, value: "value" }]],
-	});
+test("allTables returns an empty collection when there are no tables", () => {
+	assert.deepEqual(allTables(literalExample), []);
 });
 
-test("tableAt returns static headings and parameterised cells", () => {
-	assert.deepEqual(tableAt(parameterisedTableExample, 0), {
+test("allTables preserves parameterised cells", () => {
+	assert.deepEqual(allTables(parameterisedTableExample)[0], {
 		rows: [
 			[
 				{
@@ -1427,42 +1384,17 @@ test("tableAt returns static headings and parameterised cells", () => {
 	});
 });
 
-test("tableAt reports an out-of-range index", () => {
-	assert.throws(() => tableAt(example, 2), {
-		message: 'Example "sample" has 1 table; tableAt() index 2 is out of range.',
-	});
-});
+test("collection helper signatures expose readonly arrays", () => {
+	const verifyCollectionTypes = (subject: Example): void => {
+		const texts: readonly Text[] = allText(subject);
+		const tables: readonly Table[] = allTables(subject);
 
-test("tableAt reports the number of available tables", () => {
-	assert.throws(() => tableAt(example, 1), {
-		message: 'Example "sample" has 1 table; tableAt() index 1 is out of range.',
-	});
-});
-
-test("tableAt reports when there are no tables", () => {
-	assert.throws(() => tableAt(literalExample, 0), {
-		message:
-			'Example "literal" has 0 tables; tableAt() index 0 is out of range.',
-	});
-});
-
-test("tableAt reports the plural count when an index exceeds multiple tables", () => {
-	const multipleTablesExample: Example = {
-		id: "multiple-tables",
-		content: [
-			{ type: "table", table: table({ headings: ["First"], rows: [["one"]] }) },
-			{ type: "text", text: "Between" },
-			{
-				type: "table",
-				table: table({ headings: ["Second"], rows: [["two"]] }),
-			},
-		],
+		// @ts-expect-error Collection results are readonly.
+		texts.push("text");
+		// @ts-expect-error Collection results are readonly.
+		tables.push(table({ headings: ["Heading"], rows: [["value"]] }));
 	};
-
-	assert.throws(() => tableAt(multipleTablesExample, 2), {
-		message:
-			'Example "multiple-tables" has 2 tables; tableAt() index 2 is out of range.',
-	});
+	void verifyCollectionTypes;
 });
 
 test("soleTable returns the only table regardless of its position", () => {
@@ -1501,7 +1433,7 @@ test("soleTable reports when an example contains multiple tables", () => {
 
 	assert.throws(() => soleTable(multipleTablesExample), {
 		message:
-			'Example "multiple-tables" contains multiple tables; soleTable() requires exactly one. Use tableAt() to select a table by position.',
+			'Example "multiple-tables" contains multiple tables; soleTable() requires exactly one. Use allTables(example)[index] to select a table by position.',
 	});
 });
 
@@ -1558,6 +1490,6 @@ test("soleText reports when an example contains multiple text items", () => {
 
 	assert.throws(() => soleText(multipleTextsExample), {
 		message:
-			'Example "multiple-texts" contains multiple text items; soleText() requires exactly one. Use textAt() to select a text item by position.',
+			'Example "multiple-texts" contains multiple text items; soleText() requires exactly one. Use allText(example)[index] to select a text item by position.',
 	});
 });

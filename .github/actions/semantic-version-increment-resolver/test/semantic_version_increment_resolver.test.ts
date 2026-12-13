@@ -12,12 +12,12 @@ import type {
 	Row,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
+	allTables,
+	allText,
 	cellAt,
 	expandText,
 	materialiseTabularExamples,
 	soleTable,
-	tableAt,
-	textAt,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
 
@@ -97,9 +97,9 @@ test("basic increment mapping materialises one example per mapping row", () => {
 			example.content.map((item) => item.type),
 			["text", "table", "text", "text", "table"],
 		);
-		assert.equal(tableAt(example, 0).rows.length, 3);
+		assert.equal(allTables(example)[0].rows.length, 3);
 		assert.deepEqual(
-			tableAt(example, 0).rows.map((row) => [
+			allTables(example)[0].rows.map((row) => [
 				cellAt(row, "Input"),
 				cellAt(row, "Configured name"),
 			]),
@@ -110,16 +110,16 @@ test("basic increment mapping materialises one example per mapping row", () => {
 			],
 		);
 
-		const [mapping] = tableAt(example, 1).rows;
+		const [mapping] = allTables(example)[1].rows;
 		assert.ok(mapping);
 		const incrementName = cellAt(mapping, "increment-name");
 		const increment = cellAt(mapping, "increment");
 		assert.equal(
-			expandText(textAt(example, 1)),
+			expandText(allText(example)[1]),
 			`**When** the resolver receives \`${incrementName}\``,
 		);
 		assert.equal(
-			expandText(textAt(example, 2)),
+			expandText(allText(example)[2]),
 			`**Then** it resolves \`${incrementName}\` to \`${increment}\``,
 		);
 	}
@@ -142,7 +142,7 @@ test("unknown increment-name example materialises one example per unknown name",
 	);
 	assert.deepEqual(
 		examples.map((example) => {
-			const [unknownName] = tableAt(example, 1).rows;
+			const [unknownName] = allTables(example)[1].rows;
 			if (unknownName === undefined) {
 				throw new Error(`Example "${example.id}" has no unknown-name row.`);
 			}
@@ -157,11 +157,11 @@ test("unknown increment-name example materialises one example per unknown name",
 			["text", "table", "text", "text", "table"],
 		);
 		assert.equal(
-			expandText(textAt(example, 0)),
+			expandText(allText(example)[0]),
 			"**Given** the following increment names are configured:",
 		);
 		assert.deepEqual(
-			tableAt(example, 0).rows.map((row) => [
+			allTables(example)[0].rows.map((row) => [
 				cellAt(row, "Input"),
 				cellAt(row, "Configured name"),
 			]),
@@ -172,13 +172,13 @@ test("unknown increment-name example materialises one example per unknown name",
 			],
 		);
 
-		const [unknownName] = tableAt(example, 1).rows;
+		const [unknownName] = allTables(example)[1].rows;
 		assert.ok(unknownName);
 		assert.equal(
-			expandText(textAt(example, 1)),
+			expandText(allText(example)[1]),
 			`**When** the resolver receives \`${cellAt(unknownName, "increment-name")}\``,
 		);
-		assert.equal(expandText(textAt(example, 2)), "**Then** resolution fails.");
+		assert.equal(expandText(allText(example)[2]), "**Then** resolution fails.");
 	}
 });
 
@@ -275,10 +275,10 @@ async function testEmptyIncrementNameExample(example: Example): Promise<void> {
 		["text", "text", "table"],
 	);
 	assert.equal(
-		expandText(textAt(example, 0)),
+		expandText(allText(example)[0]),
 		`**When** the resolver receives an empty or whitespace-only ${inputName} input`,
 	);
-	assert.equal(expandText(textAt(example, 1)), "**Then** resolution fails.");
+	assert.equal(expandText(allText(example)[1]), "**Then** resolution fails.");
 	await testEmptyIncrementName(inputName, "");
 	await testEmptyIncrementName(inputName, " \t");
 }
@@ -286,13 +286,13 @@ async function testEmptyIncrementNameExample(example: Example): Promise<void> {
 async function testBasicIncrementMappingExample(
 	example: Example,
 ): Promise<void> {
-	const [mapping] = tableAt(example, 1).rows;
+	const [mapping] = allTables(example)[1].rows;
 	if (mapping === undefined) {
 		throw new Error(`Example "${example.id}" has no mapping row.`);
 	}
 
 	const configuredNames = Object.fromEntries(
-		tableAt(example, 0).rows.map((row) => [
+		allTables(example)[0].rows.map((row) => [
 			`INPUT_${cellAt(row, "Input").toUpperCase()}`,
 			cellAt(row, "Configured name"),
 		]),
@@ -311,14 +311,14 @@ async function testBasicIncrementMappingExample(
 async function testUnknownIncrementNameExample(
 	example: Example,
 ): Promise<void> {
-	const [unknownNameRow] = tableAt(example, 1).rows;
+	const [unknownNameRow] = allTables(example)[1].rows;
 	if (unknownNameRow === undefined) {
 		throw new Error(`Example "${example.id}" has no unknown-name row.`);
 	}
 
 	const incrementName = cellAt(unknownNameRow, "increment-name");
 	const configuredNames = Object.fromEntries(
-		tableAt(example, 0).rows.map((row) => [
+		allTables(example)[0].rows.map((row) => [
 			`INPUT_${cellAt(row, "Input").toUpperCase()}`,
 			cellAt(row, "Configured name"),
 		]),

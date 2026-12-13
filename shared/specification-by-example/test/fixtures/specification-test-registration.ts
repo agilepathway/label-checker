@@ -5,11 +5,11 @@ import type {
 	Specification,
 } from "../../src/specification-by-example.ts";
 import {
+	allText,
 	isTabularExamples,
 	soleTable,
 	table,
 	tabularExamples,
-	textAt,
 } from "../../src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../src/specification-test-registration.ts";
 
@@ -78,7 +78,7 @@ function verifyRegistrationOrder(example: Example): Promise<void> {
 		const expectedValue = expectedValueById.get(example.id);
 		assert(expectedValue !== undefined, `Unexpected example ID: ${example.id}`);
 		assert.equal(isTabularExamples(example), false);
-		assert.deepEqual(textAt(example, 0), {
+		assert.deepEqual(allText(example)[0], {
 			template: "Value {Value}",
 			parameters: { Value: expectedValue },
 		});
