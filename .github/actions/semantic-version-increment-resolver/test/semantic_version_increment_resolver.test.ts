@@ -16,6 +16,7 @@ import {
 	expandText,
 	materialiseTabularExamples,
 	soleTable,
+	tableAt,
 	textAt,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
@@ -73,6 +74,55 @@ test("empty increment-name example registers one row for each resolver input", (
 			"increment-name",
 		],
 	);
+});
+
+test("basic increment mapping materialises one example per mapping row", () => {
+	const examples = materialiseTabularExamples(
+		semanticVersionIncrementResolverSpecification,
+	).filter((example) =>
+		example.id.startsWith("basic-increment-mapping-tabularexamplerow"),
+	);
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 3 },
+			(_unused, index) =>
+				`basic-increment-mapping-tabularexamplerow${index + 1}`,
+		),
+	);
+
+	for (const example of examples) {
+		assert.deepEqual(
+			example.content.map((item) => item.type),
+			["text", "table", "text", "text", "table"],
+		);
+		assert.equal(tableAt(example, 0).rows.length, 3);
+		assert.deepEqual(
+			tableAt(example, 0).rows.map((row) => [
+				cellAt(row, "Input"),
+				cellAt(row, "Configured name"),
+			]),
+			[
+				["major-increment-name", "release:major"],
+				["minor-increment-name", "release:minor"],
+				["patch-increment-name", "release:patch"],
+			],
+		);
+
+		const [mapping] = tableAt(example, 1).rows;
+		assert.ok(mapping);
+		const incrementName = cellAt(mapping, "increment-name");
+		const increment = cellAt(mapping, "increment");
+		assert.equal(
+			expandText(textAt(example, 1)),
+			`**When** the resolver receives \`${incrementName}\``,
+		);
+		assert.equal(
+			expandText(textAt(example, 2)),
+			`**Then** it resolves \`${incrementName}\` to \`${increment}\``,
+		);
+	}
 });
 
 test("resolves default increment names without regard to case", async () => {
@@ -134,6 +184,10 @@ function runResolverExample(example: Example): Promise<void> {
 		return testEmptyIncrementNameExample(example);
 	}
 
+	if (example.id.startsWith("basic-increment-mapping-tabularexamplerow")) {
+		return testBasicIncrementMappingExample(example);
+	}
+
 	if (isDistinctIncrementNamesExample(example)) {
 		return testDistinctIncrementNamesExample(example);
 	}
@@ -166,6 +220,31 @@ async function testEmptyIncrementNameExample(example: Example): Promise<void> {
 	assert.equal(expandText(textAt(example, 1)), "**Then** resolution fails.");
 	await testEmptyIncrementName(inputName, "");
 	await testEmptyIncrementName(inputName, " \t");
+}
+
+async function testBasicIncrementMappingExample(
+	example: Example,
+): Promise<void> {
+	const [mapping] = tableAt(example, 1).rows;
+	if (mapping === undefined) {
+		throw new Error(`Example "${example.id}" has no mapping row.`);
+	}
+
+	const configuredNames = Object.fromEntries(
+		tableAt(example, 0).rows.map((row) => [
+			`INPUT_${cellAt(row, "Input").toUpperCase()}`,
+			cellAt(row, "Configured name"),
+		]),
+	);
+	const incrementName = cellAt(mapping, "increment-name");
+	const increment = cellAt(mapping, "increment");
+	const result = await runAction({
+		...configuredNames,
+		"INPUT_INCREMENT-NAME": incrementName,
+	});
+
+	assert.equal(result.status, 0, `${example.id}: ${result.stderr}`);
+	assert.equal(result.output, `increment=${increment}\n`, example.id);
 }
 
 async function testEmptyIncrementName(
