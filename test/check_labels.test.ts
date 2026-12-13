@@ -7,7 +7,6 @@ import {
 	cellAt,
 	cellAtAnyOf,
 	type Example,
-	expandText,
 	hasColumn,
 	soleTable,
 	type Text,
@@ -120,9 +119,7 @@ async function verifySpecificationRow(
 	const labels = parseLabels(cellAt(row, "Labels on the pull request"));
 	const requirements: Requirements = {};
 	const criteria = row
-		.filter((cell) =>
-			/^Criterion(?: \d+)?$/.test(expandText(cell.heading.name)),
-		)
+		.filter((cell) => /^Criterion(?: \d+)?$/.test(cell.heading.name))
 		.map(criterionFromCell);
 	for (const criterion of criteria)
 		requirements[criterion.requirement] = criterion.input;
@@ -215,7 +212,7 @@ function criterionFromCell(cell: Cell): {
 	requirement: Requirement;
 	input: string;
 } {
-	const heading = expandText(cell.heading.name);
+	const heading = cell.heading.name;
 	return interpretCriterion(cell.value, heading);
 }
 
