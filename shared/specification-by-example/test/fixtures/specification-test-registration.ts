@@ -61,19 +61,22 @@ const specification: Specification = {
 
 const expectedNames = [
 	"first-example",
-	"tabular-example-row1",
-	"tabular-example-row2",
+	"tabular-example-tabularexamplerow1",
+	"tabular-example-tabularexamplerow2",
 	"second-example",
 	"third-example",
 ];
+const expectedValueById = new Map([
+	["tabular-example-tabularexamplerow1", "first row"],
+	["tabular-example-tabularexamplerow2", "second row"],
+]);
 let nextExampleIndex = 0;
 
 function verifyRegistrationOrder(example: Example): Promise<void> {
 	assert.equal(expectedNames[nextExampleIndex], example.id);
-	if (example.id.startsWith("tabular-example-row")) {
-		const expectedValue = example.id.endsWith("row1")
-			? "first row"
-			: "second row";
+	if (example.id.startsWith("tabular-example-tabularexamplerow")) {
+		const expectedValue = expectedValueById.get(example.id);
+		assert(expectedValue !== undefined, `Unexpected example ID: ${example.id}`);
 		assert.equal(isTabularExamples(example), false);
 		assert.deepEqual(textAt(example, 0), {
 			template: "Value {Value}",

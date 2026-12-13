@@ -53,13 +53,15 @@ test("published semantic-version increment resolver specification is up to date"
 test("empty increment-name example registers one row for each resolver input", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionIncrementResolverSpecification,
-	).filter((example) => example.id.startsWith("empty-increment-name-row"));
+	).filter((example) =>
+		example.id.startsWith("empty-increment-name-tabularexamplerow"),
+	);
 
 	assert.deepEqual(
 		examples.map((example) => example.id),
 		Array.from(
 			{ length: 4 },
-			(_unused, index) => `empty-increment-name-row${index + 1}`,
+			(_unused, index) => `empty-increment-name-tabularexamplerow${index + 1}`,
 		),
 	);
 	assert.deepEqual(
@@ -128,7 +130,7 @@ test("rejects empty and unknown names", async () => {
 });
 
 function runResolverExample(example: Example): Promise<void> {
-	if (example.id.startsWith("empty-increment-name-row")) {
+	if (example.id.startsWith("empty-increment-name-tabularexamplerow")) {
 		return testEmptyIncrementNameExample(example);
 	}
 
@@ -141,8 +143,9 @@ function runResolverExample(example: Example): Promise<void> {
 
 function isDistinctIncrementNamesExample(example: Example): boolean {
 	return (
-		example.id.startsWith("case-insensitive-duplicate-names-row") ||
-		example.id.startsWith("distinct-increment-names-row")
+		example.id.startsWith(
+			"case-insensitive-duplicate-names-tabularexamplerow",
+		) || example.id.startsWith("distinct-increment-names-tabularexamplerow")
 	);
 }
 
