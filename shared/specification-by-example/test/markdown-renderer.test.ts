@@ -216,7 +216,312 @@ test("renderSpecification preserves ordered content, tables, rules, and examples
 	);
 });
 
-test("renderSpecification renders tabular examples as one source table", () => {
+test("renderSpecification renders tabular examples with outline text", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["Input", "Result"],
+							rows: [
+								["one", "first"],
+								["two", "second"],
+							],
+						}),
+						outline: {
+							content: [
+								{ type: "text", text: "When an input is processed." },
+								{ type: "text", text: "Then its result is produced." },
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/### Example\n\nWhen an input is processed\.\n\nThen its result is produced\.\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
+	);
+});
+
+test("renderSpecification preserves row-bound outline text placeholders", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "text",
+									text: {
+										template: "When deploying {version} to {environment}.",
+										parameters: { environment: "production" },
+									},
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/When deploying \{version\} to production\./,
+	);
+});
+
+test("renderSpecification preserves row-bound placeholders in collective tables", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "table",
+									table: table({
+										caption: {
+											template: "Results for {version}",
+											parameters: {},
+										},
+										headings: [
+											{
+												template: "Observed {version}",
+												parameters: {},
+											},
+										],
+										rows: [
+											[
+												{
+													template: "Value for {version}",
+													parameters: {},
+												},
+											],
+										],
+									}),
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/Results for \{version\}\n\n\| Observed \{version\} \|\n\|---\|\n\| Value for \{version\} \|/,
+	);
+});
+
+test("renderSpecification does not use collective table headings to preserve placeholders", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "table",
+									table: table({
+										headings: ["collective-only"],
+										rows: [
+											[
+												{
+													template: "{collective-only}",
+													parameters: {},
+												},
+											],
+										],
+									}),
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.throws(() => renderSpecification(specification), {
+		message: "Unknown example placeholder: {collective-only}",
+	});
+});
+
+test("renderSpecification does not preserve placeholders for unpublished iteration headings", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["Version", unpublished("internal")],
+							rows: [["1.2.3", "secret"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "text",
+									text: {
+										template: "Internal value: {internal}",
+										parameters: {},
+									},
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.throws(() => renderSpecification(specification), {
+		message: "Unknown example placeholder: {internal}",
+	});
+});
+
+test("renderSpecification does not expand unpublished headings without an outline", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: [
+								"Visible",
+								unpublished({ template: "{unknown}", parameters: {} }),
+							],
+							rows: [["shown", "hidden"]],
+						}),
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/\| Visible \|\n\|---\|\n\| shown \|/,
+	);
+});
+
+test("renderSpecification rejects unknown outline placeholders", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "text",
+									text: {
+										template: "When using {unknown}.",
+										parameters: {},
+									},
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.throws(() => renderSpecification(specification), {
+		message: "Unknown example placeholder: {unknown}",
+	});
+});
+
+test("renderSpecification preserves outline content order before the iteration table", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							caption: "Outcomes",
+							headings: ["Input", "Result"],
+							rows: [
+								["one", "first"],
+								["two", "second"],
+							],
+						}),
+						outline: {
+							content: [
+								{ type: "text", text: "Before the collective table." },
+								{
+									type: "table",
+									table: table({
+										caption: "Shared conditions",
+										headings: ["Condition"],
+										rows: [["The service is available."]],
+									}),
+								},
+								{ type: "text", text: "After the collective table." },
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/### Example\n\nBefore the collective table\.\n\nShared conditions\n\n\| Condition \|\n\|---\|\n\| The service is available\. \|\n\nAfter the collective table\.\n\nOutcomes\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
+	);
+});
+
+test("renderSpecification renders tabular examples without an outline as before", () => {
 	const specification: Specification = {
 		title: "A specification",
 		rules: [
@@ -239,9 +544,28 @@ test("renderSpecification renders tabular examples as one source table", () => {
 		],
 	};
 
-	assert.match(
+	assert.equal(
 		renderSpecification(specification),
-		/### Example\n\nOutcomes\n\n\| Input \| Result \|\n\|---\|---\|\n\| one \| first \|\n\| two \| second \|/,
+		[
+			"# A specification",
+			"",
+			"---",
+			"",
+			"## Rule",
+			"",
+			"The rule.",
+			"",
+			"### Example",
+			"",
+			"Outcomes",
+			"",
+			"| Input | Result |",
+			"|---|---|",
+			"| one | first |",
+			"| two | second |",
+			"",
+			"---",
+		].join("\n"),
 	);
 });
 
