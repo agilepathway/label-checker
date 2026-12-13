@@ -61,8 +61,8 @@ const specification: Specification = {
 
 const expectedNames = [
 	"first-example",
-	"tabular-example-row1",
-	"tabular-example-row2",
+	"tabular-example-tabularexamplerow1",
+	"tabular-example-tabularexamplerow2",
 	"second-example",
 	"third-example",
 ];
@@ -70,7 +70,7 @@ let nextExampleIndex = 0;
 
 function verifyRegistrationOrder(example: Example): Promise<void> {
 	assert.equal(expectedNames[nextExampleIndex], example.id);
-	if (example.id.startsWith("tabular-example-row")) {
+	if (example.id.startsWith("tabular-example-tabularexamplerow")) {
 		const expectedValue = example.id.endsWith("row1")
 			? "first row"
 			: "second row";

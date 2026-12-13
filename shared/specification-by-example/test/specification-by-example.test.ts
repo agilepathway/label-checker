@@ -126,7 +126,11 @@ test("validateSpecification materialises examples and is aliased by materialiseT
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
-		["sample", "validated-rows-row1", "validated-rows-row2"],
+		[
+			"sample",
+			"validated-rows-tabularexamplerow1",
+			"validated-rows-tabularexamplerow2",
+		],
 	);
 	assert.equal(materialised[0], example);
 
@@ -171,7 +175,11 @@ test("materialiseTabularExamples expands tabular rows while preserving table met
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
-		["sample", "version-outcomes-row1", "version-outcomes-row2"],
+		[
+			"sample",
+			"version-outcomes-tabularexamplerow1",
+			"version-outcomes-tabularexamplerow2",
+		],
 	);
 	assert.equal(materialised[0], example);
 	const [firstExample, secondExample] = materialised.slice(1);
@@ -451,21 +459,21 @@ test("validateSpecification rejects collisions across explicit and generated IDs
 					title: "Specification",
 					rules: [{ definition: "Rule", examples }],
 				}),
-			{ message: "Duplicate example ID: duplicate-row1" },
+			{ message: "Duplicate example ID: duplicate-tabularexamplerow1" },
 		);
 	};
 
 	assertCollision([
 		tabularExample("duplicate"),
-		{ ...example, id: "duplicate-row1" },
+		{ ...example, id: "duplicate-tabularexamplerow1" },
 	]);
 	assertCollision([
-		{ ...example, id: "duplicate-row1" },
+		{ ...example, id: "duplicate-tabularexamplerow1" },
 		tabularExample("duplicate"),
 	]);
 	assertCollision([
 		tabularExample("duplicate"),
-		tabularExample("duplicate-row1"),
+		tabularExample("duplicate-tabularexamplerow1"),
 	]);
 });
 
@@ -528,8 +536,8 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 	});
 
 	for (const id of [
-		"calculating-next-version-row13",
-		"calculating-next-version-rowboat",
+		"calculating-next-version-tabularexamplerow13",
+		"calculating-next-version-tabularexamplerowboat",
 		"calculating-next-version-extra",
 		"calculating-next-versionextra",
 	]) {
@@ -565,7 +573,10 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 			title: "Specification",
 			rules: [{ definition: "Rule", examples: [tabularExample] }],
 		}).map((item) => item.id),
-		["calculating-next-version-row1", "calculating-next-version-row2"],
+		[
+			"calculating-next-version-tabularexamplerow1",
+			"calculating-next-version-tabularexamplerow2",
+		],
 	);
 });
 

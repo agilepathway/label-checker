@@ -30,8 +30,8 @@ test("registerSpecificationTests registers each example separately in order", ()
 		[...result.stdout.matchAll(/^# Subtest: (.+)$/gm)].map(([, name]) => name),
 		[
 			"first-example",
-			"tabular-example-row1",
-			"tabular-example-row2",
+			"tabular-example-tabularexamplerow1",
+			"tabular-example-tabularexamplerow2",
 			"second-example",
 			"third-example",
 		],

@@ -318,8 +318,11 @@ function addUniqueId(ids: Set<string>, id: string): void {
 	ids.add(id);
 }
 
-function generatedRowId(baseId: string, rowIndex: number): string {
-	return `${baseId}-row${rowIndex + 1}`;
+function generatedRowId(
+	baseId: string,
+	tabularExampleRowIndex: number,
+): string {
+	return `${baseId}-tabularexamplerow${tabularExampleRowIndex + 1}`;
 }
 
 export function validateSpecification(specification: Specification): Example[] {
@@ -397,8 +400,15 @@ function materialiseAndValidateTabularExample(
 		context,
 		failures,
 	);
-	return example.table.rows.flatMap((row, rowIndex) =>
-		materialiseSourceRow(example, headingRow, columns, row, rowIndex, failures),
+	return example.table.rows.flatMap((row, tabularExampleRowIndex) =>
+		materialiseSourceRow(
+			example,
+			headingRow,
+			columns,
+			row,
+			tabularExampleRowIndex,
+			failures,
+		),
 	);
 }
 
@@ -407,13 +417,19 @@ function materialiseSourceRow(
 	headingRow: Row,
 	columns: readonly { published: boolean; name: Text | undefined }[],
 	row: Row,
-	rowIndex: number,
+	tabularExampleRowIndex: number,
 	failures: string[],
 ): Example[] {
 	const rowBindings =
 		example.outline === undefined
 			? {}
-			: bindSourceRow(example, columns, row, rowIndex + 1, failures);
+			: bindSourceRow(
+					example,
+					columns,
+					row,
+					tabularExampleRowIndex + 1,
+					failures,
+				);
 	if (rowBindings === undefined) {
 		return [];
 	}
@@ -422,7 +438,7 @@ function materialiseSourceRow(
 		example,
 		headingRow,
 		row,
-		rowIndex,
+		tabularExampleRowIndex,
 		rowBindings,
 		failures,
 	);
@@ -598,8 +614,8 @@ function validateExampleIdentity(
 
 	const rows = assertValidTabularExamples(example);
 	addUniqueId(ids, example.id);
-	for (const [rowIndex] of rows.entries()) {
-		addUniqueId(ids, generatedRowId(example.id, rowIndex));
+	for (const [tabularExampleRowIndex] of rows.entries()) {
+		addUniqueId(ids, generatedRowId(example.id, tabularExampleRowIndex));
 	}
 }
 
@@ -635,13 +651,13 @@ function materialiseTabularRow(
 	examples: TabularExamples,
 	headingRow: Row,
 	row: Row,
-	rowIndex: number,
+	tabularExampleRowIndex: number,
 	rowBindings: Readonly<Record<string, string>>,
 	failures: string[],
 ): Example | undefined {
 	const outlineContent = bindSuccessfulOutlineContent(
 		examples,
-		rowIndex,
+		tabularExampleRowIndex,
 		rowBindings,
 		failures,
 	);
@@ -670,7 +686,7 @@ function materialiseTabularRow(
 			: [firstOutlineItem, ...remainingOutlineItems, iterationTable];
 
 	return {
-		id: generatedRowId(examples.id, rowIndex),
+		id: generatedRowId(examples.id, tabularExampleRowIndex),
 		content,
 		...(examples.associatedData === undefined
 			? {}
@@ -680,7 +696,7 @@ function materialiseTabularRow(
 
 function bindSuccessfulOutlineContent(
 	examples: TabularExamples,
-	rowIndex: number,
+	tabularExampleRowIndex: number,
 	rowBindings: Readonly<Record<string, string>>,
 	failures: string[],
 ): ContentItem[] | undefined {
@@ -692,7 +708,7 @@ function bindSuccessfulOutlineContent(
 	const content = bindOutlineContent(
 		examples.outline.content,
 		rowBindings,
-		`Tabular examples "${examples.id}" source row ${rowIndex + 1}`,
+		`Tabular examples "${examples.id}" source row ${tabularExampleRowIndex + 1}`,
 		rowFailures,
 	);
 	if (content === undefined || rowFailures.length > 0) {
