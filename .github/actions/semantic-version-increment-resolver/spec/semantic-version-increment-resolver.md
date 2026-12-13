@@ -84,3 +84,31 @@ The resolver receives one of the three specified semantic version increment name
 | release:patch | patch |
 
 ---
+
+## Rule
+
+The resolver fails when `increment-name` does not match any of the three specified increment names.
+
+### Example Outline
+
+**Given** the following increment names are configured:
+
+| Input | Configured name |
+|---|---|
+| major-increment-name | release:major |
+| minor-increment-name | release:minor |
+| patch-increment-name | release:patch |
+
+**When** the resolver receives `{increment-name}`
+
+**Then** resolution fails.
+
+#### Examples
+
+| increment-name |
+|---|
+| release:other |
+| major-version |
+| hotfix |
+
+---
