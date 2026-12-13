@@ -185,7 +185,11 @@ const caseInsensitiveIncrementNameOutline: ExampleOutline = {
 	content: [
 		{
 			type: "text",
-			text: "**Given** the configured `major-increment-name` is `release:major`",
+			text: {
+				template:
+					"**Given** the configured `major-increment-name` is `{major-increment-name}`",
+				parameters: { "major-increment-name": "release:major" },
+			},
 		},
 		{
 			type: "text",

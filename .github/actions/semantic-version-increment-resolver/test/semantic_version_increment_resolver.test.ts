@@ -394,10 +394,21 @@ async function testCaseInsensitiveIncrementNameExample(
 	if (row === undefined) {
 		throw new Error(`Example "${example.id}" has no table row.`);
 	}
+	const [given] = allText(example);
+	if (given === undefined || typeof given === "string") {
+		throw new Error(`Example "${example.id}" has no parameterised Given.`);
+	}
+	const majorIncrementName = given.parameters["major-increment-name"];
+	if (majorIncrementName === undefined) {
+		throw new Error(
+			`Example "${example.id}" has no configured major increment name.`,
+		);
+	}
 
 	const incrementName = cellAt(row, "increment-name");
 	const result = await runAction({
 		...defaultNames,
+		"INPUT_MAJOR-INCREMENT-NAME": majorIncrementName,
 		"INPUT_INCREMENT-NAME": incrementName,
 	});
 
