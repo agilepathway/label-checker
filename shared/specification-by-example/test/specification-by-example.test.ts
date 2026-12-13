@@ -1386,13 +1386,12 @@ test("allTables preserves parameterised cells", () => {
 
 test("collection helper signatures expose readonly arrays", () => {
 	const verifyCollectionTypes = (subject: Example): void => {
-		const texts: readonly Text[] = allText(subject);
-		const tables: readonly Table[] = allTables(subject);
-
 		// @ts-expect-error Collection results are readonly.
-		texts.push("text");
+		allText(subject).push("text");
 		// @ts-expect-error Collection results are readonly.
-		tables.push(table({ headings: ["Heading"], rows: [["value"]] }));
+		allTables(subject).push(
+			table({ headings: ["Heading"], rows: [["value"]] }),
+		);
 	};
 	void verifyCollectionTypes;
 });
