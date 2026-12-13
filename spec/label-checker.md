@@ -6,7 +6,7 @@
 
 A pull request must not have any of the labels specified by `none_of`.
 
-### Example
+### Examples
 
 | Criterion | Labels on the pull request | Outcome |
 |---|---|---|
@@ -21,7 +21,7 @@ A pull request must not have any of the labels specified by `none_of`.
 
 A pull request must have exactly one of the labels specified by `one_of`.
 
-### Example
+### Examples
 
 | Criterion | Labels on the pull request | Outcome |
 |---|---|---|
@@ -36,7 +36,7 @@ A pull request must have exactly one of the labels specified by `one_of`.
 
 A pull request must have all of the labels specified by `all_of`.
 
-### Example
+### Examples
 
 | Criterion | Labels on the pull request | Outcome |
 |---|---|---|
@@ -51,7 +51,7 @@ A pull request must have all of the labels specified by `all_of`.
 
 A pull request must have at least one of the labels specified by `any_of`.
 
-### Example
+### Examples
 
 | Criterion | Labels on the pull request | Outcome |
 |---|---|---|
@@ -66,7 +66,7 @@ A pull request must have at least one of the labels specified by `any_of`.
 
 The label checker can check for labels that start with a given prefix.
 
-### Example
+### Examples
 
 **`none_of`**
 
@@ -77,7 +77,7 @@ The label checker can check for labels that start with a given prefix.
 | No labels starting with type: are present. | type:fix, type:feature | Failure |
 | No labels starting with type: are present. | type:fix, type:feature, type:documentation | Failure |
 
-### Example
+### Examples
 
 **`one_of`**
 
@@ -88,7 +88,7 @@ The label checker can check for labels that start with a given prefix.
 | Exactly one label starting with type: is present. | type:fix, type:feature | Failure |
 | Exactly one label starting with type: is present. | type:fix, type:feature, type:documentation | Failure |
 
-### Example
+### Examples
 
 **`any_of`**
 
@@ -119,7 +119,7 @@ The label checker does not support prefix checking with `all_of`.
 
 Each prefix check can specify only one prefix.
 
-### Example
+### Examples
 
 | Criterion | Outcome |
 |---|---|
@@ -146,7 +146,7 @@ The label checker can combine multiple prefix checks.
 
 The label checker can combine multiple checks together.
 
-### Example
+### Examples
 
 2 checks combined:
 
@@ -157,7 +157,7 @@ The label checker can combine multiple checks together.
 | None of major, minor, patch are present. | Exactly one of major, minor, patch is present. | minor, patch | Failure | Failure | Failure |
 | None of major, minor, patch are present. | Exactly one of major, minor, patch is present. | major, minor, patch | Failure | Failure | Failure |
 
-### Example
+### Examples
 
 3 checks combined:
 
@@ -168,7 +168,7 @@ The label checker can combine multiple checks together.
 | None of major, minor, patch are present. | Exactly one of major, minor, patch is present. | All of major, minor, patch are present. | minor, patch | Failure | Failure | Failure | Failure |
 | None of major, minor, patch are present. | Exactly one of major, minor, patch is present. | All of major, minor, patch are present. | major, minor, patch | Failure | Failure | Success | Failure |
 
-### Example
+### Examples
 
 4 checks combined:
 
@@ -185,7 +185,7 @@ The label checker can combine multiple checks together.
 
 Upon completion of a label check run on a pull request, the label checker provides consumers with the names of the labels on the pull request that matched any of the labels or prefixes specified in its criteria (regardless of whether each criterion was met successfully or not).
 
-### Example
+### Examples
 
 Exact matches
 
@@ -198,7 +198,7 @@ Exact matches
 | None of type:fix, type:feature, type:documentation are present. | type:fix | Failure | type:fix |
 | All of type:fix, type:feature, type:documentation are present. | type:fix, type:feature | Failure | type:fix, type:feature |
 
-### Example
+### Examples
 
 Prefix matches
 
@@ -209,7 +209,7 @@ Prefix matches
 | Exactly one label starting with type: is present. | documentation, type:feature | Success | type:feature |
 | Exactly one label starting with type: is present. | major, minor, patch | Failure |  |
 
-### Example
+### Examples
 
 Multiple checks combined
 

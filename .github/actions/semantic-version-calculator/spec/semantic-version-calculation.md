@@ -6,7 +6,7 @@
 
 The consumer must provide exactly one semantic version increment: `major`, `minor` or `patch`. The value is case-insensitive.
 
-### Example
+### Examples
 
 | Input | Outcome |
 |---|---|
@@ -29,7 +29,7 @@ The consumer must provide exactly one semantic version increment: `major`, `mino
 
 A version tag must take the form `vX.Y.Z` where X is the major version, Y is the minor version and Z is the patch version.
 
-### Example
+### Examples
 
 | Existing tag | Accepted? | Notes |
 |---|---|---|
@@ -50,7 +50,7 @@ A version tag must take the form `vX.Y.Z` where X is the major version, Y is the
 
 The version increment is applied against the highest valid existing semantic version tag in the repository.
 
-### Example
+### Examples
 
 | Existing tags | Highest existing semantic version tag | Notes |
 |---|---|---|
@@ -80,7 +80,7 @@ This behaviour is acceptable for `label-checker`, which already has valid SemVer
 
 The specified version component is incremented by one. When the major version is incremented, the minor and patch versions are reset to zero. When the minor version is incremented, the patch version is reset to zero.
 
-### Example
+### Examples
 
 | Starting version | Increment | Result |
 |---|---|---|

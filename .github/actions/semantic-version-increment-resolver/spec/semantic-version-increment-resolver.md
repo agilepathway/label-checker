@@ -12,7 +12,7 @@ The resolver provides default input increment names `release:major`, `release:mi
 
 The three specified increment names must be distinct, regardless of case.
 
-### Example
+### Examples
 
 | major-increment-name | minor-increment-name | patch-increment-name | Valid? |
 |---|---|---|---|
@@ -25,7 +25,7 @@ The three specified increment names must be distinct, regardless of case.
 | breaking-change | new-feature | new-feature | No |
 | same-name | same-name | same-name | No |
 
-### Example
+### Examples
 
 Names that differ only by case are considered identical.
 
@@ -40,11 +40,13 @@ Names that differ only by case are considered identical.
 
 Increment names must not be empty or contain only whitespace.
 
-### Example
+### Example Outline
 
 **When** the resolver receives an empty or whitespace-only {input-name} input
 
 **Then** resolution fails.
+
+#### Examples
 
 | input-name |
 |---|

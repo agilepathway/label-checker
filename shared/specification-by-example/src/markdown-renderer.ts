@@ -97,11 +97,12 @@ function renderExample(example: Example): string {
 }
 
 function renderTabularExamples(examples: TabularExamples): string {
+	const outline = examples.outline;
 	const outlineContent =
-		examples.outline === undefined
+		outline === undefined
 			? []
 			: renderContent(
-					examples.outline.content,
+					outline.content,
 					new Set(
 						examples.table.rows[0]
 							.filter((cell) => cell.heading.published !== false)
@@ -109,9 +110,12 @@ function renderTabularExamples(examples: TabularExamples): string {
 					),
 				);
 
-	return ["### Example", ...outlineContent, renderTable(examples.table)].join(
-		"\n\n",
-	);
+	return [
+		outline === undefined ? "### Examples" : "### Example Outline",
+		...outlineContent,
+		...(outline === undefined ? [] : ["#### Examples"]),
+		renderTable(examples.table),
+	].join("\n\n");
 }
 
 function renderRule(rule: Rule): string {
