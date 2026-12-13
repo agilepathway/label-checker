@@ -250,6 +250,169 @@ test("renderSpecification renders tabular examples with outline text", () => {
 	);
 });
 
+test("renderSpecification preserves row-bound outline text placeholders", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "text",
+									text: {
+										template: "When deploying {version} to {environment}.",
+										parameters: { environment: "production" },
+									},
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/When deploying \{version\} to production\./,
+	);
+});
+
+test("renderSpecification preserves row-bound placeholders in collective tables", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "table",
+									table: table({
+										caption: {
+											template: "Results for {version}",
+											parameters: {},
+										},
+										headings: [
+											{
+												template: "Observed {version}",
+												parameters: {},
+											},
+										],
+										rows: [
+											[
+												{
+													template: "Value for {version}",
+													parameters: {},
+												},
+											],
+										],
+									}),
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/Results for \{version\}\n\n\| Observed \{version\} \|\n\|---\|\n\| Value for \{version\} \|/,
+	);
+});
+
+test("renderSpecification does not use collective table headings to preserve placeholders", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "table",
+									table: table({
+										headings: [
+											{
+												template: "{collective-only}",
+												parameters: {},
+											},
+										],
+										rows: [["value"]],
+									}),
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.throws(() => renderSpecification(specification), {
+		message: "Unknown example placeholder: {collective-only}",
+	});
+});
+
+test("renderSpecification rejects unknown outline placeholders", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["version"],
+							rows: [["1.2.3"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "text",
+									text: {
+										template: "When using {unknown}.",
+										parameters: {},
+									},
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.throws(() => renderSpecification(specification), {
+		message: "Unknown example placeholder: {unknown}",
+	});
+});
+
 test("renderSpecification preserves outline content order before the iteration table", () => {
 	const specification: Specification = {
 		title: "A specification",
