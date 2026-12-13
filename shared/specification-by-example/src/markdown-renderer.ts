@@ -97,17 +97,21 @@ function renderExample(example: Example): string {
 }
 
 function renderTabularExamples(examples: TabularExamples): string {
-	const iterationHeadings = new Set(
-		examples.table.rows[0].map((cell) => expandText(cell.heading.name)),
-	);
-
-	return [
-		"### Example",
-		...(examples.outline === undefined
+	const outlineContent =
+		examples.outline === undefined
 			? []
-			: renderContent(examples.outline.content, iterationHeadings)),
-		renderTable(examples.table),
-	].join("\n\n");
+			: renderContent(
+					examples.outline.content,
+					new Set(
+						examples.table.rows[0]
+							.filter((cell) => cell.heading.published !== false)
+							.map((cell) => expandText(cell.heading.name)),
+					),
+				);
+
+	return ["### Example", ...outlineContent, renderTable(examples.table)].join(
+		"\n\n",
+	);
 }
 
 function renderRule(rule: Rule): string {

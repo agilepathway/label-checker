@@ -356,13 +356,15 @@ test("renderSpecification does not use collective table headings to preserve pla
 								{
 									type: "table",
 									table: table({
-										headings: [
-											{
-												template: "{collective-only}",
-												parameters: {},
-											},
+										headings: ["collective-only"],
+										rows: [
+											[
+												{
+													template: "{collective-only}",
+													parameters: {},
+												},
+											],
 										],
-										rows: [["value"]],
 									}),
 								},
 							],
@@ -376,6 +378,69 @@ test("renderSpecification does not use collective table headings to preserve pla
 	assert.throws(() => renderSpecification(specification), {
 		message: "Unknown example placeholder: {collective-only}",
 	});
+});
+
+test("renderSpecification does not preserve placeholders for unpublished iteration headings", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: ["Version", unpublished("internal")],
+							rows: [["1.2.3", "secret"]],
+						}),
+						outline: {
+							content: [
+								{
+									type: "text",
+									text: {
+										template: "Internal value: {internal}",
+										parameters: {},
+									},
+								},
+							],
+						},
+					}),
+				],
+			},
+		],
+	};
+
+	assert.throws(() => renderSpecification(specification), {
+		message: "Unknown example placeholder: {internal}",
+	});
+});
+
+test("renderSpecification does not expand unpublished headings without an outline", () => {
+	const specification: Specification = {
+		title: "A specification",
+		rules: [
+			{
+				definition: "The rule.",
+				examples: [
+					tabularExamples({
+						id: "row-wise",
+						table: table({
+							headings: [
+								"Visible",
+								unpublished({ template: "{unknown}", parameters: {} }),
+							],
+							rows: [["shown", "hidden"]],
+						}),
+					}),
+				],
+			},
+		],
+	};
+
+	assert.match(
+		renderSpecification(specification),
+		/\| Visible \|\n\|---\|\n\| shown \|/,
+	);
 });
 
 test("renderSpecification rejects unknown outline placeholders", () => {
