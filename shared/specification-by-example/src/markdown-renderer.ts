@@ -60,7 +60,7 @@ function renderTable(
 	const renderedTable = [
 		`| ${headingRow
 			.filter((_cell, index) => visibleColumns.has(index))
-			.map((cell) => renderText(cell.heading.name, iterationHeadings))
+			.map((cell) => cell.heading.name)
 			.map(escapePipes)
 			.join(" | ")} |`,
 		`|${visibleColumnIndices.map(() => "---").join("|")}|`,
@@ -74,9 +74,7 @@ function renderTable(
 		),
 	].join("\n");
 
-	return table.caption
-		? `${renderText(table.caption, iterationHeadings)}\n\n${renderedTable}`
-		: renderedTable;
+	return table.caption ? `${table.caption}\n\n${renderedTable}` : renderedTable;
 }
 
 function renderContent(
@@ -106,7 +104,7 @@ function renderTabularExamples(examples: TabularExamples): string {
 					new Set(
 						examples.table.rows[0]
 							.filter((cell) => cell.heading.published !== false)
-							.map((cell) => expandText(cell.heading.name)),
+							.map((cell) => cell.heading.name),
 					),
 				);
 

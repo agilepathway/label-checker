@@ -10,17 +10,17 @@ export type NonEmptyArray<T> = [T, ...T[]];
 export type ReadonlyNonEmptyArray<T> = readonly [T, ...T[]];
 
 export type Heading = {
-	readonly name: Text;
+	readonly name: string;
 	readonly published?: boolean;
 };
 
 const unpublishedHeadingInput: unique symbol = Symbol("unpublished heading");
 
 type UnpublishedHeadingInput = {
-	readonly [unpublishedHeadingInput]: Text;
+	readonly [unpublishedHeadingInput]: string;
 };
 
-export type HeadingInput = Text | UnpublishedHeadingInput;
+export type HeadingInput = string | UnpublishedHeadingInput;
 
 export type Cell = {
 	readonly heading: Heading;
@@ -30,7 +30,7 @@ export type Cell = {
 export type Row = readonly Cell[];
 
 export type Table = {
-	readonly caption?: Text;
+	readonly caption?: string;
 	readonly rows: ReadonlyNonEmptyArray<Row>;
 	readonly [validatedTable]: true;
 };
@@ -46,7 +46,7 @@ export type ExampleOutline = {
 };
 
 export type TableFactoryInput = {
-	caption?: Text;
+	caption?: string;
 	headings: HeadingInput[];
 	rows: NonEmptyArray<Text[]>;
 };
@@ -113,7 +113,7 @@ export function expandText(text: Text): string {
 	});
 }
 
-export function unpublished(name: Text): UnpublishedHeadingInput {
+export function unpublished(name: string): UnpublishedHeadingInput {
 	return { [unpublishedHeadingInput]: name };
 }
 
@@ -173,15 +173,11 @@ export function table({ caption, headings, rows }: TableFactoryInput): Table {
 }
 
 export function hasColumn(table: Table, heading: string): boolean {
-	return table.rows[0].some(
-		(cell) => expandText(cell.heading.name) === heading,
-	);
+	return table.rows[0].some((cell) => cell.heading.name === heading);
 }
 
 export function rawCellAt(row: Row, heading: string): Text {
-	const cell = row.find(
-		(candidate) => expandText(candidate.heading.name) === heading,
-	);
+	const cell = row.find((candidate) => candidate.heading.name === heading);
 	if (cell === undefined) {
 		throw new Error(
 			`Could not find a table cell with the heading: "${heading}".`,
@@ -194,7 +190,7 @@ export function rawCellAt(row: Row, heading: string): Text {
 export function rawCellAtAnyOf(row: Row, ...headings: string[]): Text {
 	const cell = headings
 		.map((heading) =>
-			row.find((candidate) => expandText(candidate.heading.name) === heading),
+			row.find((candidate) => candidate.heading.name === heading),
 		)
 		.find((candidate) => candidate !== undefined);
 	if (cell === undefined) {
@@ -362,14 +358,7 @@ function validateOrdinaryExampleHeadings(
 	example.content.filter(isTableContent).forEach((item, tableIndex) => {
 		const context = `Example "${example.id}" ordinary example table ${tableIndex + 1}`;
 		validateHeadings(
-			item.table.rows[0].map((cell, index) =>
-				bindText(
-					cell.heading.name,
-					{},
-					`${context} heading ${index + 1}`,
-					failures,
-				),
-			),
+			item.table.rows[0].map((cell) => cell.heading.name),
 			context,
 			failures,
 		);
@@ -386,14 +375,9 @@ function materialiseAndValidateTabularExample(
 	}
 
 	const context = `Tabular examples "${example.id}" source iteration table`;
-	const columns = headingRow.map((cell, index) => ({
+	const columns = headingRow.map((cell) => ({
 		published: cell.heading.published !== false,
-		name: bindText(
-			cell.heading.name,
-			{},
-			`${context} heading ${index + 1}`,
-			failures,
-		),
+		name: cell.heading.name,
 	}));
 	validateHeadings(
 		columns.map((column) => column.name),
@@ -415,7 +399,7 @@ function materialiseAndValidateTabularExample(
 function materialiseSourceRow(
 	example: TabularExamples,
 	headingRow: Row,
-	columns: readonly { published: boolean; name: Text | undefined }[],
+	columns: readonly { published: boolean; name: string }[],
 	row: Row,
 	tabularExampleRowIndex: number,
 	failures: string[],
@@ -453,17 +437,14 @@ function isTableContent(
 
 function bindSourceRow(
 	example: TabularExamples,
-	columns: readonly { published: boolean; name: Text | undefined }[],
+	columns: readonly { published: boolean; name: string }[],
 	row: Row,
 	rowNumber: number,
 	failures: string[],
 ): Record<string, string> | undefined {
 	const publishedColumns = columns.filter((column) => column.published);
-	const names = publishedColumns.flatMap((column) =>
-		column.name === undefined ? [] : [expandText(column.name)],
-	);
+	const names = publishedColumns.map((column) => column.name);
 	const validHeadings =
-		names.length === publishedColumns.length &&
 		new Set(names.map((name) => name.toLowerCase())).size === names.length;
 
 	const rowParameters: [string, string][] = [];
@@ -491,7 +472,7 @@ function bindSourceRow(
 
 function bindSourceCell(
 	example: TabularExamples,
-	name: Text | undefined,
+	name: string,
 	index: number,
 	row: Row,
 	rowNumber: number,
@@ -512,8 +493,8 @@ function bindSourceCell(
 		`Tabular examples "${example.id}" source row ${rowNumber} column ${index + 1}`,
 		failures,
 	);
-	if (name !== undefined && value !== undefined) {
-		rowParameters.push([expandText(name), expandText(value)]);
+	if (value !== undefined) {
+		rowParameters.push([name, expandText(value)]);
 	}
 }
 
@@ -568,23 +549,18 @@ function placeholderNames(template: string): Set<string> {
 }
 
 function validateHeadings(
-	headings: readonly (Text | undefined)[],
+	headings: readonly string[],
 	context: string,
 	failures: string[],
 ): void {
 	const seen = new Map<string, number>();
-	for (const [index, headingText] of headings.entries()) {
-		if (headingText === undefined) {
-			continue;
-		}
-
+	for (const [index, heading] of headings.entries()) {
 		const position = index + 1;
-		const heading = expandText(headingText);
 		const key = heading.toLowerCase();
 		const previousPosition = seen.get(key);
 		if (previousPosition !== undefined) {
 			failures.push(
-				`${context} has duplicate expanded heading "${heading}" at positions ${previousPosition} and ${position}.`,
+				`${context} has duplicate heading "${heading}" at positions ${previousPosition} and ${position}.`,
 			);
 			continue;
 		}
@@ -803,15 +779,11 @@ function bindOutlineTable(
 	}
 
 	const tableContext = `${context} outline table ${itemIndex}`;
-	const boundHeadings = headingRow.map((cell, index) =>
-		bindText(
-			cell.heading.name,
-			rowBindings,
-			`${tableContext} heading ${index + 1}`,
-			failures,
-		),
+	validateHeadings(
+		headingRow.map((cell) => cell.heading.name),
+		tableContext,
+		failures,
 	);
-	validateHeadings(boundHeadings, `${tableContext}`, failures);
 	const boundRows = sourceRows.map((sourceRow, rowIndex) =>
 		sourceRow.map((cell, columnIndex) =>
 			bindText(
@@ -822,16 +794,7 @@ function bindOutlineTable(
 			),
 		),
 	);
-	const caption =
-		sourceTable.caption === undefined
-			? undefined
-			: bindText(
-					sourceTable.caption,
-					rowBindings,
-					`${tableContext} caption`,
-					failures,
-				);
-	if (!isCompleteBoundTable(boundHeadings, boundRows, sourceTable, caption)) {
+	if (!boundRows.every((row) => row.every(isText))) {
 		return undefined;
 	}
 
@@ -847,42 +810,21 @@ function bindOutlineTable(
 	return {
 		type: "table",
 		table: table({
-			...(caption === undefined ? {} : { caption }),
-			headings: headingInputs(headingRow, boundHeadings),
+			...(sourceTable.caption === undefined
+				? {}
+				: { caption: sourceTable.caption }),
+			headings: headingInputs(headingRow),
 			rows: tableRows,
 		}),
 	};
 }
 
-function isCompleteBoundTable(
-	headings: readonly (Text | undefined)[],
-	rows: readonly (readonly (Text | undefined)[])[],
-	sourceTable: Table,
-	caption: Text | undefined,
-): boolean {
-	return (
-		headings.every(isText) &&
-		rows.every((row) => row.every(isText)) &&
-		(sourceTable.caption === undefined || caption !== undefined)
+function headingInputs(sourceHeadings: Row): HeadingInput[] {
+	return sourceHeadings.map((cell) =>
+		cell.heading.published === false
+			? unpublished(cell.heading.name)
+			: cell.heading.name,
 	);
-}
-
-function headingInputs(
-	sourceHeadings: Row,
-	boundHeadings: readonly (Text | undefined)[],
-): HeadingInput[] {
-	const result: HeadingInput[] = [];
-	for (const [index, heading] of boundHeadings.entries()) {
-		if (heading === undefined) {
-			continue;
-		}
-		result.push(
-			sourceHeadings[index]?.heading.published === false
-				? unpublished(heading)
-				: heading,
-		);
-	}
-	return result;
 }
 
 function isText(text: Text | undefined): text is Text {

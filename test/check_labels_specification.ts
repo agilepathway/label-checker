@@ -52,7 +52,7 @@ function executableExample({
 }: {
 	prefixMode?: boolean;
 	includeMatchedLabels?: boolean;
-	caption?: Text;
+	caption?: string;
 	headings: HeadingInput[];
 	rows: NonEmptyArray<ExampleInputRow>;
 }): Pick<Example, "content" | "associatedData"> {

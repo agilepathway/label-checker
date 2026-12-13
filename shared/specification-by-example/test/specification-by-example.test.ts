@@ -69,7 +69,7 @@ const parameterisedTableExample: Example = {
 		{
 			type: "table",
 			table: table({
-				headings: [{ template: "Heading {name}", parameters: { name: "one" } }],
+				headings: ["Heading"],
 				rows: [[{ template: "Value {name}", parameters: { name: "two" } }]],
 			}),
 		},
@@ -211,8 +211,8 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 		parameters: { source: "outline" },
 	};
 	const outlineTable = table({
-		caption: { template: "Results for {increment-name}", parameters: {} },
-		headings: [{ template: "Expected {increment-name}", parameters: {} }],
+		caption: "Results for increment-name",
+		headings: ["Expected increment-name"],
 		rows: [[{ template: "Use {increment}", parameters: {} }]],
 	});
 	const outline: ExampleOutline = {
@@ -276,14 +276,11 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 	assert.notEqual(firstText.parameters, secondText.parameters);
 
 	const firstOutlineTable = tableAt(firstExample, 0);
-	assert.deepEqual(firstOutlineTable.caption, {
-		template: "Results for {increment-name}",
-		parameters: { "increment-name": "major", increment: "1" },
-	});
-	assert.deepEqual(firstOutlineTable.rows[0][0].heading.name, {
-		template: "Expected {increment-name}",
-		parameters: { "increment-name": "major", increment: "1" },
-	});
+	assert.equal(firstOutlineTable.caption, "Results for increment-name");
+	assert.equal(
+		firstOutlineTable.rows[0][0].heading.name,
+		"Expected increment-name",
+	);
 	assert.deepEqual(firstOutlineTable.rows[0][0].value, {
 		template: "Use {increment}",
 		parameters: { "increment-name": "major", increment: "1" },
@@ -293,14 +290,8 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 		["major", "case-one", { template: "{value}", parameters: { value: "1" } }],
 	);
 	assert.deepEqual(outline.content[0], { type: "text", text: outlineText });
-	assert.deepEqual(outlineTable.caption, {
-		template: "Results for {increment-name}",
-		parameters: {},
-	});
-	assert.deepEqual(outlineTable.rows[0][0].heading.name, {
-		template: "Expected {increment-name}",
-		parameters: {},
-	});
+	assert.equal(outlineTable.caption, "Results for increment-name");
+	assert.equal(outlineTable.rows[0][0].heading.name, "Expected increment-name");
 	assert.deepEqual(outlineTable.rows[0][0].value, {
 		template: "Use {increment}",
 		parameters: {},
@@ -323,7 +314,7 @@ test("materialiseTabularExamples binds a source heading named __proto__", () => 
 				{
 					type: "table",
 					table: table({
-						headings: [{ template: "{__proto__}", parameters: {} }],
+						headings: ["__proto__"],
 						rows: [[{ template: "{__proto__}", parameters: {} }]],
 					}),
 				},
@@ -337,7 +328,7 @@ test("materialiseTabularExamples binds a source heading named __proto__", () => 
 	});
 	assert.ok(materialised);
 	const outlineTable = tableAt(materialised, 0);
-	assert.equal(expandText(outlineTable.rows[0][0].heading.name), "available");
+	assert.equal(outlineTable.rows[0][0].heading.name, "__proto__");
 	assert.equal(expandText(outlineTable.rows[0][0].value), "available");
 });
 
@@ -600,26 +591,22 @@ test("validateSpecification rejects structurally invalid tabular examples", () =
 	);
 });
 
-test("validateSpecification validates ordinary table headings and collects failures", () => {
+test("validateSpecification validates ordinary headings and collects duplicates", () => {
 	const invalidExample: Example = {
 		id: "heading-errors",
 		content: [
 			{
 				type: "table",
 				table: table({
-					headings: [
-						{ template: "Missing {parameter}", parameters: {} },
-						"Name",
-						{ template: "{value}", parameters: { value: "name" } },
-					],
-					rows: [["one", "two", "three"]],
+					headings: ["Name", "name"],
+					rows: [["one", "two"]],
 				}),
 			},
 			{
 				type: "table",
 				table: table({
-					headings: [{ template: "{other}", parameters: {} }],
-					rows: [["four"]],
+					headings: ["Outcome", "OUTCOME"],
+					rows: [["four", "five"]],
 				}),
 			},
 		],
@@ -634,9 +621,8 @@ test("validateSpecification validates ordinary table headings and collects failu
 		{
 			message: [
 				"Specification validation failed:",
-				'- Example "heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "parameter".',
-				'- Example "heading-errors" ordinary example table 1 has duplicate expanded heading "name" at positions 2 and 3.',
-				'- Example "heading-errors" ordinary example table 2 heading 1 has an unresolved parameter "other".',
+				'- Example "heading-errors" ordinary example table 1 has duplicate heading "name" at positions 1 and 2.',
+				'- Example "heading-errors" ordinary example table 2 has duplicate heading "OUTCOME" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
@@ -646,11 +632,7 @@ test("validateSpecification checks source iteration headings, including unpublis
 	const tabularExample = tabularExamples({
 		id: "source-headings",
 		table: table({
-			headings: [
-				"Value",
-				unpublished({ template: "Internal {missing}", parameters: {} }),
-				unpublished({ template: "{value}", parameters: { value: "VALUE" } }),
-			],
+			headings: ["Value", unpublished("Internal"), unpublished("VALUE")],
 			rows: [
 				["one", "two", "three"],
 				["four", "five", "six"],
@@ -667,14 +649,13 @@ test("validateSpecification checks source iteration headings, including unpublis
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "source-headings" source iteration table heading 2 has an unresolved parameter "missing".',
-				'- Tabular examples "source-headings" source iteration table has duplicate expanded heading "VALUE" at positions 1 and 3.',
+				'- Tabular examples "source-headings" source iteration table has duplicate heading "VALUE" at positions 1 and 3.',
 			].join("\n"),
 		},
 	);
 });
 
-test("validateSpecification checks outline headings after binding published row values", () => {
+test("validateSpecification checks static outline headings for each source row", () => {
 	const tabularExample = tabularExamples({
 		id: "bound-headings",
 		table: table({
@@ -686,10 +667,7 @@ test("validateSpecification checks outline headings after binding published row 
 				{
 					type: "table",
 					table: table({
-						headings: [
-							{ template: "Expected {kind}", parameters: {} },
-							"expected MAJOR",
-						],
+						headings: ["Expected", "expected"],
 						rows: [["one", "two"]],
 					}),
 				},
@@ -706,39 +684,8 @@ test("validateSpecification checks outline headings after binding published row 
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "bound-headings" source row 1 outline table 1 has duplicate expanded heading "expected MAJOR" at positions 1 and 2.',
-			].join("\n"),
-		},
-	);
-});
-
-test("validateSpecification reports unresolved outline headings after row binding", () => {
-	const tabularExample = tabularExamples({
-		id: "unresolved-bound-heading",
-		table: table({ headings: ["kind"], rows: [["major"]] }),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: [{ template: "Expected {missing}", parameters: {} }],
-						rows: [["value"]],
-					}),
-				},
-			],
-		},
-	});
-
-	assert.throws(
-		() =>
-			validateSpecification({
-				title: "Specification",
-				rules: [{ definition: "Rule", examples: [tabularExample] }],
-			}),
-		{
-			message: [
-				"Specification validation failed:",
-				'- Tabular examples "unresolved-bound-heading" source row 1 outline table 1 heading 1 has an unresolved parameter "missing".',
+				'- Tabular examples "bound-headings" source row 1 outline table 1 has duplicate heading "expected" at positions 1 and 2.',
+				'- Tabular examples "bound-headings" source row 2 outline table 1 has duplicate heading "expected" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
@@ -757,12 +704,8 @@ test("validateSpecification checks safe outline headings after other outline bin
 				{
 					type: "table",
 					table: table({
-						headings: [
-							{ template: "{missing-heading}", parameters: {} },
-							"Name",
-							"name",
-						],
-						rows: [["one", "two", "three"]],
+						headings: ["Name", "name"],
+						rows: [["one", "two"]],
 					}),
 				},
 				{
@@ -786,66 +729,18 @@ test("validateSpecification checks safe outline headings after other outline bin
 			message: [
 				"Specification validation failed:",
 				'- Tabular examples "independent-outline-headings" source row 1 outline text item 1 has an unresolved parameter "missing-text".',
-				'- Tabular examples "independent-outline-headings" source row 1 outline table 1 heading 1 has an unresolved parameter "missing-heading".',
-				'- Tabular examples "independent-outline-headings" source row 1 outline table 1 has duplicate expanded heading "name" at positions 2 and 3.',
-				'- Tabular examples "independent-outline-headings" source row 1 outline table 2 has duplicate expanded heading "result" at positions 1 and 2.',
+				'- Tabular examples "independent-outline-headings" source row 1 outline table 1 has duplicate heading "name" at positions 1 and 2.',
+				'- Tabular examples "independent-outline-headings" source row 1 outline table 2 has duplicate heading "result" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
 });
 
-test("invalid unpublished source headings do not suppress outline heading checks", () => {
-	const tabularExample = tabularExamples({
-		id: "unknown-source-heading",
-		table: table({
-			headings: [
-				"Value",
-				unpublished({ template: "{unknown-column}", parameters: {} }),
-			],
-			rows: [["one", "two"]],
-		}),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: [
-							"Literal",
-							"literal",
-							{
-								template: "{possibly-supplied}",
-								parameters: { "possibly-supplied": "literal" },
-							},
-						],
-						rows: [["one", "two", "three"]],
-					}),
-				},
-			],
-		},
-	});
-
-	assert.throws(
-		() =>
-			validateSpecification({
-				title: "Specification",
-				rules: [{ definition: "Rule", examples: [tabularExample] }],
-			}),
-		{
-			message: [
-				"Specification validation failed:",
-				'- Tabular examples "unknown-source-heading" source iteration table heading 2 has an unresolved parameter "unknown-column".',
-				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 2.',
-				'- Tabular examples "unknown-source-heading" source row 1 outline table 1 has duplicate expanded heading "literal" at positions 1 and 3.',
-			].join("\n"),
-		},
-	);
-});
-
-test("invalid published source headings do not suppress source cell binding errors", () => {
+test("duplicate source headings do not suppress source cell binding errors", () => {
 	const tabularExample = tabularExamples({
 		id: "invalid-published-headings",
 		table: table({
-			headings: ["Value", { template: "{missing-heading}", parameters: {} }],
+			headings: ["Value", "value"],
 			rows: [
 				[
 					{ template: "{missing-first}", parameters: {} },
@@ -876,7 +771,7 @@ test("invalid published source headings do not suppress source cell binding erro
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "invalid-published-headings" source iteration table heading 2 has an unresolved parameter "missing-heading".',
+				'- Tabular examples "invalid-published-headings" source iteration table has duplicate heading "value" at positions 1 and 2.',
 				'- Tabular examples "invalid-published-headings" source row 1 column 1 has an unresolved parameter "missing-first".',
 				'- Tabular examples "invalid-published-headings" source row 1 column 2 has an unresolved parameter "missing-second".',
 			].join("\n"),
@@ -918,7 +813,7 @@ test("outline parameter collisions do not suppress independent duplicate heading
 			message: [
 				"Specification validation failed:",
 				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline text item 1 has a parameter collision for "__proto__".',
-				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline table 1 has duplicate expanded heading "name" at positions 1 and 2.',
+				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline table 1 has duplicate heading "name" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
@@ -933,10 +828,7 @@ test("outline cell binding errors do not suppress independent duplicate headings
 				{
 					type: "table",
 					table: table({
-						headings: [
-							{ template: "Expected {kind}", parameters: {} },
-							"expected MAJOR",
-						],
+						headings: ["Expected MAJOR", "expected MAJOR"],
 						rows: [
 							[{ template: "{missing-cell}", parameters: {} }, "available"],
 						],
@@ -955,7 +847,7 @@ test("outline cell binding errors do not suppress independent duplicate headings
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 has duplicate expanded heading "expected MAJOR" at positions 1 and 2.',
+				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 has duplicate heading "expected MAJOR" at positions 1 and 2.',
 				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 source row 1 column 1 has an unresolved parameter "missing-cell".',
 			].join("\n"),
 		},
@@ -980,12 +872,7 @@ test("failed source rows skip their outline checks while later rows are validate
 				{
 					type: "table",
 					table: table({
-						headings: [
-							{ template: "{kind}", parameters: {} },
-							{ template: "{other}", parameters: {} },
-							"Literal",
-							"LITERAL",
-						],
+						headings: ["Kind", "Other", "Literal", "LITERAL"],
 						rows: [["one", "two", "three", "four"]],
 					}),
 				},
@@ -1004,49 +891,7 @@ test("failed source rows skip their outline checks while later rows are validate
 				"Specification validation failed:",
 				'- Tabular examples "row-binding-failures" source row 1 column 1 has an unresolved parameter "missing-value".',
 				'- Tabular examples "row-binding-failures" source row 1 column 2 has an unresolved parameter "missing-other".',
-				'- Tabular examples "row-binding-failures" source row 2 outline table 1 has duplicate expanded heading "available" at positions 1 and 2.',
-				'- Tabular examples "row-binding-failures" source row 2 outline table 1 has duplicate expanded heading "LITERAL" at positions 3 and 4.',
-			].join("\n"),
-		},
-	);
-});
-
-test("heading validation reports every distinct unresolved parameter", () => {
-	const unresolvedHeadingTable = table({
-		headings: [
-			{
-				template: "{first} {second} {first} {third}",
-				parameters: {},
-			},
-			"Available",
-			"available",
-		],
-		rows: [["one", "two", "three"]],
-	});
-
-	assert.throws(
-		() =>
-			validateSpecification({
-				title: "Specification",
-				rules: [
-					{
-						definition: "Rule",
-						examples: [
-							{
-								id: "all-heading-errors",
-								content: [{ type: "table", table: unresolvedHeadingTable }],
-							},
-						],
-					},
-				],
-			}),
-		{
-			message: [
-				"Specification validation failed:",
-				'- Example "all-heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "first".',
-				'- Example "all-heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "second".',
-				'- Example "all-heading-errors" ordinary example table 1 heading 1 has an unresolved parameter "third".',
-				'- Example "all-heading-errors" ordinary example table 1 has duplicate expanded heading "available" at positions 2 and 3.',
+				'- Tabular examples "row-binding-failures" source row 2 outline table 1 has duplicate heading "LITERAL" at positions 3 and 4.',
 			].join("\n"),
 		},
 	);
@@ -1097,21 +942,17 @@ test("expandText rejects unknown Example text parameters", () => {
 	);
 });
 
-test("table pairs values with expanded, unique headings", () => {
-	const heading = {
-		template: "Heading {name}",
-		parameters: { name: "one" },
-	};
+test("table pairs values with static headings", () => {
 	const value = { template: "Value {name}", parameters: { name: "two" } };
 	const result = table({
-		headings: [heading, unpublished("Second")],
+		headings: ["Heading", unpublished("Second")],
 		rows: [[value, "other"]],
 	});
 
 	assert.deepEqual(result, {
 		rows: [
 			[
-				{ heading: { name: heading }, value },
+				{ heading: { name: "Heading" }, value },
 				{ heading: { name: "Second", published: false }, value: "other" },
 			],
 		],
@@ -1139,10 +980,7 @@ test("table rejects rows with too few or too many values", () => {
 
 test("table accepts duplicate headings for specification-level validation", () => {
 	const duplicateTable = table({
-		headings: [
-			"Outcome",
-			{ template: "{name}", parameters: { name: "Outcome" } },
-		],
+		headings: ["Outcome", "Outcome"],
 		rows: [["Success", "Failure"]],
 	});
 
@@ -1166,7 +1004,7 @@ test("table accepts duplicate headings for specification-level validation", () =
 		{
 			message: [
 				"Specification validation failed:",
-				'- Example "duplicate-headings" ordinary example table 1 has duplicate expanded heading "Outcome" at positions 1 and 2.',
+				'- Example "duplicate-headings" ordinary example table 1 has duplicate heading "Outcome" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
@@ -1174,10 +1012,7 @@ test("table accepts duplicate headings for specification-level validation", () =
 
 test("validateSpecification rejects headings that differ only by case", () => {
 	const caseVariantTable = table({
-		headings: [
-			{ template: "Name {value}", parameters: { value: "one" } },
-			{ template: "name {value}", parameters: { value: "ONE" } },
-		],
+		headings: ["Name", "name"],
 		rows: [["one", "two"]],
 	});
 
@@ -1206,7 +1041,7 @@ test("validateSpecification rejects headings that differ only by case", () => {
 		{
 			message: [
 				"Specification validation failed:",
-				'- Example "case-variant-headings" ordinary example table 1 has duplicate expanded heading "name ONE" at positions 1 and 2.',
+				'- Example "case-variant-headings" ordinary example table 1 has duplicate heading "name" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
@@ -1234,42 +1069,35 @@ test("table normalises plain text headings into Heading objects", () => {
 });
 
 test("table normalises unpublished headings without exposing the wrapper", () => {
-	const heading = {
-		template: "Internal {name}",
-		parameters: { name: "data" },
-	};
 	const result = table({
-		headings: [unpublished(heading)],
+		headings: [unpublished("Internal data")],
 		rows: [["value"]],
 	});
 
 	assert.deepEqual(result.rows[0][0].heading, {
-		name: heading,
+		name: "Internal data",
 		published: false,
 	});
 	assert.equal(hasColumn(result, "Internal data"), true);
 	assert.equal(cellAt(result.rows[0], "Internal data"), "value");
 });
 
-test("table treats parameterised headings with name and published properties as text", () => {
-	const heading = {
-		template: "Heading {value}",
-		parameters: { value: "one" },
-		name: "Not a heading",
-		published: false,
-	};
-	const result = table({ headings: [heading], rows: [["value"]] });
-
-	assert.deepEqual(result.rows[0][0].heading, { name: heading });
-	assert.equal(hasColumn(result, "Heading one"), true);
-});
-
-test("table factory accepts only text or unpublished heading inputs", () => {
+test("table factory accepts only strings or unpublished heading inputs", () => {
 	const verifyHeadingInputTypes = (text: ParameterisedText): void => {
 		table({
-			headings: ["Literal", text, unpublished(text)],
-			rows: [["a", "b", "c"]],
+			headings: ["Literal", unpublished("Internal")],
+			caption: "Caption",
+			rows: [["a", "b"]],
 		});
+		table({
+			// @ts-expect-error Parameterised text is not a heading input.
+			headings: [text],
+			rows: [["a"]],
+		});
+		// @ts-expect-error Unpublished headings also require a string.
+		unpublished(text);
+		// @ts-expect-error Captions are static strings.
+		table({ headings: ["Heading"], caption: text, rows: [["value"]] });
 
 		const arbitraryHeading = { name: "Internal", published: false };
 		// @ts-expect-error Arbitrary Heading objects are not factory inputs.
@@ -1293,14 +1121,14 @@ test("hasColumn finds literal headings", () => {
 	assert.equal(hasColumn(result, "Missing"), false);
 });
 
-test("hasColumn matches expanded parameterised headings", () => {
+test("hasColumn matches static heading strings literally", () => {
 	const result = table({
-		headings: [{ template: "Heading {name}", parameters: { name: "one" } }],
+		headings: ["Heading {name}"],
 		rows: [["value"]],
 	});
 
-	assert.equal(hasColumn(result, "Heading one"), true);
-	assert.equal(hasColumn(result, "Heading {name}"), false);
+	assert.equal(hasColumn(result, "Heading {name}"), true);
+	assert.equal(hasColumn(result, "Heading one"), false);
 });
 
 test("Table requires factory construction and is readonly", () => {
@@ -1584,16 +1412,13 @@ test("tableAt returns a table at the start of an example", () => {
 	});
 });
 
-test("tableAt returns parameterised headers and cells", () => {
+test("tableAt returns static headings and parameterised cells", () => {
 	assert.deepEqual(tableAt(parameterisedTableExample, 0), {
 		rows: [
 			[
 				{
 					heading: {
-						name: {
-							template: "Heading {name}",
-							parameters: { name: "one" },
-						},
+						name: "Heading",
 					},
 					value: { template: "Value {name}", parameters: { name: "two" } },
 				},
