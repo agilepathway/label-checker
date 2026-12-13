@@ -56,3 +56,31 @@ Increment names must not be empty or contain only whitespace.
 | increment-name |
 
 ---
+
+## Rule
+
+The resolver receives one of the three specified semantic version increment names and maps it to whichever of `major`, `minor` or `patch` it corresponds to.
+
+### Example Outline
+
+**Given** the following increment names are configured:
+
+| Input | Configured name |
+|---|---|
+| major-increment-name | release:major |
+| minor-increment-name | release:minor |
+| patch-increment-name | release:patch |
+
+**When** the resolver receives `{increment-name}`
+
+**Then** it resolves `{increment-name}` to `{increment}`
+
+#### Examples
+
+| increment-name | increment |
+|---|---|
+| release:major | major |
+| release:minor | minor |
+| release:patch | patch |
+
+---

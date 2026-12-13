@@ -85,9 +85,66 @@ const emptyIncrementNameRule: Rule = {
 	],
 };
 
+const basicIncrementMappingOutline: ExampleOutline = {
+	content: [
+		{
+			type: "text",
+			text: "**Given** the following increment names are configured:",
+		},
+		{
+			type: "table",
+			table: table({
+				headings: ["Input", "Configured name"],
+				rows: [
+					["major-increment-name", "release:major"],
+					["minor-increment-name", "release:minor"],
+					["patch-increment-name", "release:patch"],
+				],
+			}),
+		},
+		{
+			type: "text",
+			text: {
+				template: "**When** the resolver receives `{increment-name}`",
+				parameters: {},
+			},
+		},
+		{
+			type: "text",
+			text: {
+				template: "**Then** it resolves `{increment-name}` to `{increment}`",
+				parameters: {},
+			},
+		},
+	],
+};
+
+const basicIncrementMappingRule: Rule = {
+	definition:
+		"The resolver receives one of the three specified semantic version increment names and maps it to whichever of `major`, `minor` or `patch` it corresponds to.",
+	examples: [
+		tabularExamples({
+			id: "basic-increment-mapping",
+			table: table({
+				headings: ["increment-name", "increment"],
+				rows: [
+					["release:major", "major"],
+					["release:minor", "minor"],
+					["release:patch", "patch"],
+				],
+			}),
+			outline: basicIncrementMappingOutline,
+		}),
+	],
+};
+
 export const semanticVersionIncrementResolverSpecification: Specification = {
 	title: "Semantic version increment resolver",
 	overview:
 		"The resolver allows consumers to configure their own names for semantic version increments, resolving them to consistent increment names (`major`, `minor`, `patch`) expected by subsequent stages of the release workflow.\n\nThe resolver provides default input increment names `release:major`, `release:minor` and `release:patch` to avoid potential naming collisions with other tools, such as Dependabot, which automatically applies labels named `major`, `minor` and `patch` to relevant pull requests.",
-	rules: [caseInsensitiveDuplicateNamesRule, emptyIncrementNameRule],
+	rules: [
+		caseInsensitiveDuplicateNamesRule,
+		emptyIncrementNameRule,
+		basicIncrementMappingRule,
+	],
 };
