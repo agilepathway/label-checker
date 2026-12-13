@@ -112,3 +112,25 @@ The resolver fails when `increment-name` does not match any of the three specifi
 | hotfix |
 
 ---
+
+## Rule
+
+The resolver matches increment names without regard to case.
+
+### Example Outline
+
+**Given** the configured `major-increment-name` is `release:major`
+
+**When** the resolver receives `{increment-name}`
+
+**Then** it resolves `{increment-name}` to `major`
+
+#### Examples
+
+| increment-name |
+|---|
+| release:major |
+| Release:Major |
+| RELEASE:MAJOR |
+
+---
