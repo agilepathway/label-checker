@@ -161,24 +161,29 @@ async function testEmptyIncrementNameExample(example: Example): Promise<void> {
 		`**When** the resolver receives an empty or whitespace-only ${inputName} input`,
 	);
 	assert.equal(expandText(textAt(example, 1)), "**Then** resolution fails.");
-	await testEmptyIncrementName(inputName);
+	await testEmptyIncrementName(inputName, "");
+	await testEmptyIncrementName(inputName, " \t");
 }
 
-async function testEmptyIncrementName(inputName: string): Promise<void> {
+async function testEmptyIncrementName(
+	inputName: string,
+	value: string,
+): Promise<void> {
 	const result = await runAction({
 		...defaultNames,
 		"INPUT_INCREMENT-NAME": "release:major",
-		[`INPUT_${inputName.toUpperCase()}`]: " \t",
+		[`INPUT_${inputName.toUpperCase()}`]: value,
 	});
 
-	assert.equal(result.status, 1);
-	assert.match(
-		result.stderr,
-		new RegExp(
+	const context = `input "${inputName}" with value ${JSON.stringify(value)}`;
+	assert.equal(result.status, 1, `${context}: expected resolver failure`);
+	assert.ok(
+		result.stderr.includes(
 			`Input \`${inputName}\` must not be empty or contain only whitespace`,
 		),
+		`${context}: expected input-specific validation error; ${result.stderr}`,
 	);
-	assert.equal(result.output, "");
+	assert.equal(result.output, "", `${context}: expected no output`);
 }
 
 async function testDistinctIncrementNamesExample(
