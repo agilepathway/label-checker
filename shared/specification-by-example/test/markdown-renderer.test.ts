@@ -117,10 +117,7 @@ test("renderSpecification preserves ordered content, tables, rules, and examples
 							{
 								type: "table",
 								table: table({
-									caption: {
-										template: "A {kind} caption.",
-										parameters: { kind: "table" },
-									},
+									caption: "A table caption.",
 									headings: ["Name", "Value"],
 									rows: [
 										["first", "one"],
@@ -304,16 +301,8 @@ test("renderSpecification preserves row-bound placeholders in collective tables"
 								{
 									type: "table",
 									table: table({
-										caption: {
-											template: "Results for {version}",
-											parameters: {},
-										},
-										headings: [
-											{
-												template: "Observed {version}",
-												parameters: {},
-											},
-										],
+										caption: "Results for version",
+										headings: ["Observed version"],
 										rows: [
 											[
 												{
@@ -334,7 +323,7 @@ test("renderSpecification preserves row-bound placeholders in collective tables"
 
 	assert.match(
 		renderSpecification(specification),
-		/Results for \{version\}\n\n\| Observed \{version\} \|\n\|---\|\n\| Value for \{version\} \|/,
+		/Results for version\n\n\| Observed version \|\n\|---\|\n\| Value for \{version\} \|/,
 	);
 });
 
@@ -425,10 +414,7 @@ test("renderSpecification does not expand unpublished headings without an outlin
 					tabularExamples({
 						id: "row-wise",
 						table: table({
-							headings: [
-								"Visible",
-								unpublished({ template: "{unknown}", parameters: {} }),
-							],
+							headings: ["Visible", unpublished("{unknown}")],
 							rows: [["shown", "hidden"]],
 						}),
 					}),
@@ -783,7 +769,7 @@ test("renderSpecification preserves braces in literal text and table values", ()
 	);
 });
 
-test("renderSpecification expands parameterised table headers and cells", () => {
+test("renderSpecification renders static metadata and parameterised cell values", () => {
 	const specification: Specification = {
 		title: "A specification",
 		rules: [
@@ -796,12 +782,7 @@ test("renderSpecification expands parameterised table headers and cells", () => 
 							{
 								type: "table",
 								table: table({
-									headings: [
-										{
-											template: "Name {kind}",
-											parameters: { kind: "label|value" },
-										},
-									],
+									headings: ["Name {kind}"],
 									rows: [
 										[
 											{
@@ -821,11 +802,11 @@ test("renderSpecification expands parameterised table headers and cells", () => 
 
 	assert.match(
 		renderSpecification(specification),
-		/\| Name label\\\|value \|\n\|---\|\n\| first\\\|one \|/,
+		/\| Name \{kind\} \|\n\|---\|\n\| first\\\|one \|/,
 	);
 });
 
-test("renderSpecification rejects unknown placeholders in table headers and cells", () => {
+test("renderSpecification does not expand metadata but rejects unknown cell placeholders", () => {
 	const tableSpecification = (content: ContentItem): Specification => ({
 		title: "A specification",
 		rules: [
@@ -841,24 +822,21 @@ test("renderSpecification rejects unknown placeholders in table headers and cell
 		],
 	});
 
-	const parameterisedHeadingTable = table({
-		headings: [{ template: "{missing}", parameters: {} }],
+	const literalMetadataTable = table({
+		caption: "Caption {missing}",
+		headings: ["{missing}"],
 		rows: [["value"]],
 	});
-	assert.throws(
-		() =>
-			validateSpecification(
-				tableSpecification({
-					type: "table",
-					table: parameterisedHeadingTable,
-				}),
-			),
-		{
-			message: [
-				"Specification validation failed:",
-				'- Example "unknown-table-placeholder" ordinary example table 1 heading 1 has an unresolved parameter "missing".',
-			].join("\n"),
-		},
+	assert.doesNotThrow(() =>
+		validateSpecification(
+			tableSpecification({ type: "table", table: literalMetadataTable }),
+		),
+	);
+	assert.match(
+		renderSpecification(
+			tableSpecification({ type: "table", table: literalMetadataTable }),
+		),
+		/Caption \{missing\}\n\n\| \{missing\} \|/,
 	);
 
 	assert.throws(
