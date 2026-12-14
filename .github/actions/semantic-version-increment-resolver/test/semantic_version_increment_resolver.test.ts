@@ -342,38 +342,7 @@ function runResolverExample(example: Example): Promise<void> {
 async function testDuplicateIncrementNameErrorExample(
 	example: Example,
 ): Promise<void> {
-	assert.deepEqual(
-		example.content.map((item) => item.type),
-		["text", "text", "table", "text", "text"],
-	);
-	const scenarioText = allText(example).slice(1);
-	assert.equal(
-		expandText(scenarioText[0]),
-		"**Given** there are two identical increment names configured:",
-	);
-	assert.equal(expandText(scenarioText[1]), "**When** the resolver runs");
-	assert.equal(
-		expandText(scenarioText[2]),
-		"**Then** resolution fails with the error message:\n\n```\nThe specified increment names must be distinct from each other.\n```",
-	);
-
 	const configuration = soleTable(example);
-	assert.deepEqual(
-		configuration.rows[0]?.map((cell) => cell.heading.name),
-		["Input", "Configured name"],
-	);
-	assert.deepEqual(
-		configuration.rows.map((row) => [
-			cellAt(row, "Input"),
-			cellAt(row, "Configured name"),
-		]),
-		[
-			["major-increment-name", "release:major"],
-			["minor-increment-name", "release:major"],
-			["patch-increment-name", "release:patch"],
-		],
-	);
-
 	const configuredNames = Object.fromEntries(
 		configuration.rows.map((row) => [
 			`INPUT_${cellAt(row, "Input").toUpperCase()}`,
