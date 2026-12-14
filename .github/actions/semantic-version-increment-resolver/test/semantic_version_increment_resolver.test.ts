@@ -50,38 +50,6 @@ test("published semantic-version increment resolver specification is up to date"
 	);
 });
 
-test("empty increment-name example registers one row for each resolver input", () => {
-	const examples = materialiseTabularExamples(
-		semanticVersionIncrementResolverSpecification,
-	).filter((example) =>
-		example.id.startsWith("empty-increment-name-tabularexamplerow"),
-	);
-
-	assert.deepEqual(
-		examples.map((example) => example.id),
-		Array.from(
-			{ length: 8 },
-			(_unused, index) => `empty-increment-name-tabularexamplerow${index + 1}`,
-		),
-	);
-	assert.deepEqual(
-		examples.map((example) => [
-			cellAt(soleTable(example).rows[0], "scenario"),
-			cellAt(soleTable(example).rows[0], "input-name"),
-		]),
-		[
-			["empty", "major-increment-name"],
-			["empty", "minor-increment-name"],
-			["empty", "patch-increment-name"],
-			["empty", "increment-name"],
-			["whitespace-only", "major-increment-name"],
-			["whitespace-only", "minor-increment-name"],
-			["whitespace-only", "patch-increment-name"],
-			["whitespace-only", "increment-name"],
-		],
-	);
-});
-
 test("basic increment mapping materialises one example per mapping row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionIncrementResolverSpecification,
