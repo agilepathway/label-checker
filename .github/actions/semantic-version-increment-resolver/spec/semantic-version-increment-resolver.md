@@ -34,13 +34,9 @@ Names that differ only by case are considered identical.
 | release:major | Release:Major | release:patch | No |
 | release:major | release:minor | PATCH | Yes |
 
----
-
-## Rule
-
-Errors are communicated to the user with useful error messages that convey what went wrong, why, and what if anything the user can do to fix the problem.
-
 ### Example
+
+The resolver communicates a meaningful error when configured increment names are not distinct.
 
 **Given** there are two identical increment names configured:
 
