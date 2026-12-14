@@ -139,6 +139,26 @@ The resolver fails when `increment-name` does not match any of the three specifi
 | major-version |
 | hotfix |
 
+### Example
+
+The resolver communicates a meaningful error when the supplied increment name does not match any configured increment name.
+
+**Given** the following increment names are configured:
+
+| Input | Configured name |
+|---|---|
+| major-increment-name | release:major |
+| minor-increment-name | release:minor |
+| patch-increment-name | release:patch |
+
+**When** the resolver receives `hotfix` as the increment name
+
+**Then** resolution fails with the error message:
+
+```
+The increment name `hotfix` must be one of `release:major`, `release:minor` or `release:patch`. To fix this, change one or more of the inputs to this GitHub Action.
+```
+
 ---
 
 ## Rule

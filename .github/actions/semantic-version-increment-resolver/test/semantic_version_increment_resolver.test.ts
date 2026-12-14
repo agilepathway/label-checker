@@ -325,6 +325,8 @@ function runResolverExample(example: Example): Promise<void> {
 			return testBasicIncrementMappingExample(example);
 		case "unknown-increment-name":
 			return testUnknownIncrementNameExample(example);
+		case "increment-name-unknown-error-message":
+			return testUnknownIncrementNameErrorExample(example);
 		case "case-insensitive-increment-name":
 			return testCaseInsensitiveIncrementNameExample(example);
 		case "configured-increment-names":
@@ -448,6 +450,59 @@ async function testUnknownIncrementNameExample(
 			`The increment name \`${incrementName}\` must be one of`,
 		),
 		`${example.id}: expected the unknown-name error; ${result.stderr}`,
+	);
+	assert.equal(result.output, "", `${example.id}: expected no output`);
+}
+
+async function testUnknownIncrementNameErrorExample(
+	example: Example,
+): Promise<void> {
+	const [introduction, given, when, then] = allText(example);
+	assert.equal(
+		expandText(introduction),
+		"The resolver communicates a meaningful error when the supplied increment name does not match any configured increment name.",
+	);
+	assert.equal(
+		expandText(given),
+		"**Given** the following increment names are configured:",
+	);
+	assert.equal(
+		expandText(when),
+		"**When** the resolver receives `hotfix` as the increment name",
+	);
+	assert.equal(
+		expandText(then),
+		"**Then** resolution fails with the error message:\n\n" +
+			"```\n" +
+			"The increment name `hotfix` must be one of `release:major`, " +
+			"`release:minor` or `release:patch`. To fix this, change one or " +
+			"more of the inputs to this GitHub Action.\n" +
+			"```",
+	);
+
+	const [configuration] = allTables(example);
+	assert.ok(
+		configuration,
+		`${example.id}: expected configured increment names`,
+	);
+	const configuredNames = Object.fromEntries(
+		configuration.rows.map((row) => [
+			`INPUT_${cellAt(row, "Input").toUpperCase()}`,
+			cellAt(row, "Configured name"),
+		]),
+	);
+	const result = await runAction({
+		...configuredNames,
+		"INPUT_INCREMENT-NAME": "hotfix",
+	});
+
+	assert.equal(result.status, 1, `${example.id}: expected resolver failure`);
+	assert.equal(
+		result.stderr,
+		"The increment name `hotfix` must be one of `release:major`, " +
+			"`release:minor` or `release:patch`. To fix this, change one or " +
+			"more of the inputs to this GitHub Action.\n",
+		`${example.id}: expected the exact unknown-name error`,
 	);
 	assert.equal(result.output, "", `${example.id}: expected no output`);
 }

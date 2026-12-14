@@ -209,6 +209,45 @@ const unknownIncrementNameOutline: ExampleOutline = {
 	],
 };
 
+const unknownIncrementNameErrorExample: Example = {
+	id: "increment-name-unknown-error-message",
+	content: [
+		{
+			type: "text",
+			text: "The resolver communicates a meaningful error when the supplied increment name does not match any configured increment name.",
+		},
+		{
+			type: "text",
+			text: "**Given** the following increment names are configured:",
+		},
+		{
+			type: "table",
+			table: table({
+				headings: ["Input", "Configured name"],
+				rows: [
+					["major-increment-name", "release:major"],
+					["minor-increment-name", "release:minor"],
+					["patch-increment-name", "release:patch"],
+				],
+			}),
+		},
+		{
+			type: "text",
+			text: "**When** the resolver receives `hotfix` as the increment name",
+		},
+		{
+			type: "text",
+			text:
+				"**Then** resolution fails with the error message:\n\n" +
+				"```\n" +
+				"The increment name `hotfix` must be one of `release:major`, " +
+				"`release:minor` or `release:patch`. To fix this, change one or " +
+				"more of the inputs to this GitHub Action.\n" +
+				"```",
+		},
+	],
+};
+
 const unknownIncrementNameRule: Rule = {
 	definition:
 		"The resolver fails when `increment-name` does not match any of the three specified increment names.",
@@ -221,6 +260,7 @@ const unknownIncrementNameRule: Rule = {
 			}),
 			outline: unknownIncrementNameOutline,
 		}),
+		unknownIncrementNameErrorExample,
 	],
 };
 
