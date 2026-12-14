@@ -38,6 +38,30 @@ Names that differ only by case are considered identical.
 
 ## Rule
 
+Errors are communicated to the user with useful error messages that convey what went wrong, why, and what if anything the user can do to fix the problem.
+
+### Example
+
+**Given** there are two identical increment names configured:
+
+| Input | Configured name |
+|---|---|
+| major-increment-name | release:major |
+| minor-increment-name | release:major |
+| patch-increment-name | release:patch |
+
+**When** the resolver runs
+
+**Then** resolution fails with the error message:
+
+```
+The specified increment names must be distinct from each other.
+```
+
+---
+
+## Rule
+
 Increment names must not be empty or contain only whitespace.
 
 ### Example Outline

@@ -50,6 +50,21 @@ test("published semantic-version increment resolver specification is up to date"
 	);
 });
 
+test("duplicate-name error example belongs to the useful-error-message rule", () => {
+	const rule = semanticVersionIncrementResolverSpecification.rules.find(
+		(candidate) =>
+			candidate.examples.some(
+				(example) => example.id === "duplicate-increment-name-error",
+			),
+	);
+
+	assert.ok(rule);
+	assert.equal(
+		rule.definition,
+		"Errors are communicated to the user with useful error messages that convey what went wrong, why, and what if anything the user can do to fix the problem.",
+	);
+});
+
 test("basic increment mapping materialises one example per mapping row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionIncrementResolverSpecification,
@@ -332,9 +347,65 @@ function runResolverExample(example: Example): Promise<void> {
 		case "case-insensitive-duplicate-names":
 		case "distinct-increment-names":
 			return testDistinctIncrementNamesExample(example);
+		case "duplicate-increment-name-error":
+			return testDuplicateIncrementNameErrorExample(example);
 		default:
 			throw new Error(`Unexpected semantic-version example: ${example.id}`);
 	}
+}
+
+async function testDuplicateIncrementNameErrorExample(
+	example: Example,
+): Promise<void> {
+	assert.deepEqual(
+		example.content.map((item) => item.type),
+		["text", "table", "text", "text"],
+	);
+	assert.equal(
+		expandText(allText(example)[0]),
+		"**Given** there are two identical increment names configured:",
+	);
+	assert.equal(expandText(allText(example)[1]), "**When** the resolver runs");
+	assert.equal(
+		expandText(allText(example)[2]),
+		"**Then** resolution fails with the error message:\n\n```\nThe specified increment names must be distinct from each other.\n```",
+	);
+
+	const configuration = soleTable(example);
+	assert.deepEqual(
+		configuration.rows[0]?.map((cell) => cell.heading.name),
+		["Input", "Configured name"],
+	);
+	assert.deepEqual(
+		configuration.rows.map((row) => [
+			cellAt(row, "Input"),
+			cellAt(row, "Configured name"),
+		]),
+		[
+			["major-increment-name", "release:major"],
+			["minor-increment-name", "release:major"],
+			["patch-increment-name", "release:patch"],
+		],
+	);
+
+	const configuredNames = Object.fromEntries(
+		configuration.rows.map((row) => [
+			`INPUT_${cellAt(row, "Input").toUpperCase()}`,
+			cellAt(row, "Configured name"),
+		]),
+	);
+	const result = await runAction({
+		...configuredNames,
+		"INPUT_INCREMENT-NAME": "release:patch",
+	});
+
+	assert.equal(result.status, 1, `${example.id}: expected resolver failure`);
+	assert.equal(
+		result.stderr,
+		"The specified increment names must be distinct from each other.\n",
+		`${example.id}: expected the exact duplicate-name error`,
+	);
+	assert.equal(result.output, "", `${example.id}: expected no output`);
 }
 
 async function testEmptyIncrementNameExample(example: Example): Promise<void> {
