@@ -16,8 +16,8 @@ import {
 	allText,
 	cellAt,
 	expandText,
+	materialiseExamples,
 	soleTable,
-	validateSpecification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
 
@@ -51,7 +51,7 @@ test("published semantic-version increment resolver specification is up to date"
 });
 
 test("basic increment mapping materialises one example per mapping row", () => {
-	const examples = validateSpecification(
+	const examples = materialiseExamples(
 		semanticVersionIncrementResolverSpecification,
 	).filter((example) =>
 		example.id.startsWith("basic-increment-mapping-tabularexamplerow"),
@@ -100,7 +100,7 @@ test("basic increment mapping materialises one example per mapping row", () => {
 });
 
 test("unknown increment-name example materialises one example per unknown name", () => {
-	const examples = validateSpecification(
+	const examples = materialiseExamples(
 		semanticVersionIncrementResolverSpecification,
 	).filter((example) =>
 		example.id.startsWith("unknown-increment-name-tabularexamplerow"),
@@ -157,7 +157,7 @@ test("unknown increment-name example materialises one example per unknown name",
 });
 
 test("case-insensitive increment-name example materialises one example per case", () => {
-	const examples = validateSpecification(
+	const examples = materialiseExamples(
 		semanticVersionIncrementResolverSpecification,
 	).filter((example) =>
 		example.id.startsWith("case-insensitive-increment-name-tabularexamplerow"),
@@ -200,7 +200,7 @@ test("case-insensitive increment-name example materialises one example per case"
 });
 
 test("configured increment names materialise one example per configuration scenario", () => {
-	const examples = validateSpecification(
+	const examples = materialiseExamples(
 		semanticVersionIncrementResolverSpecification,
 	).filter((example) =>
 		example.id.startsWith("configured-increment-names-tabularexamplerow"),

@@ -118,7 +118,7 @@ test("validateSpecification rejects duplicate IDs", () => {
 	);
 });
 
-test("validateSpecification materialises row-generated examples", () => {
+test("materialiseExamples materialises row-generated examples", () => {
 	const tabularExample = standaloneExamplesTable({
 		id: "validated-rows",
 		examplesTable: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
@@ -127,7 +127,7 @@ test("validateSpecification materialises row-generated examples", () => {
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [example, tabularExample] }],
 	};
-	const materialised = validateSpecification(specification);
+	const materialised = materialiseExamples(specification);
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
@@ -148,7 +148,7 @@ test("validateSpecification materialises row-generated examples", () => {
 	});
 });
 
-test("validateSpecification expands tabular rows while preserving table metadata", () => {
+test("materialiseExamples expands tabular rows while preserving table metadata", () => {
 	const associatedData = { source: "shared" };
 	const sourceTable = table({
 		caption: "Version outcomes",
@@ -173,7 +173,7 @@ test("validateSpecification expands tabular rows while preserving table metadata
 		],
 	};
 
-	const materialised = validateSpecification(specification);
+	const materialised = materialiseExamples(specification);
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
@@ -207,7 +207,7 @@ test("validateSpecification expands tabular rows while preserving table metadata
 	assert.equal(sourceTable.rows.length, 2);
 });
 
-test("validateSpecification binds published row values throughout an outline", () => {
+test("materialiseExamples binds published row values throughout an outline", () => {
 	const outlineText: ParameterisedText = {
 		template: "Apply {increment-name} by {increment}",
 		parameters: { source: "outline" },
@@ -239,7 +239,7 @@ test("validateSpecification binds published row values throughout an outline", (
 		associatedData,
 	});
 
-	const materialised = validateSpecification({
+	const materialised = materialiseExamples({
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [outline] }],
 	});
@@ -305,7 +305,7 @@ test("validateSpecification binds published row values throughout an outline", (
 	);
 });
 
-test("validateSpecification binds a source heading named __proto__", () => {
+test("materialiseExamples binds a source heading named __proto__", () => {
 	const tabularExample = exampleOutline({
 		id: "proto-heading",
 		content: [
@@ -320,7 +320,7 @@ test("validateSpecification binds a source heading named __proto__", () => {
 		examplesTable: table({ headings: ["__proto__"], rows: [["available"]] }),
 	});
 
-	const [materialised] = validateSpecification({
+	const [materialised] = materialiseExamples({
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [tabularExample] }],
 	});
@@ -330,7 +330,7 @@ test("validateSpecification binds a source heading named __proto__", () => {
 	assert.equal(expandText(outlineTable.rows[0][0].value), "available");
 });
 
-test("validateSpecification leaves row parameterisation untouched without an outline", () => {
+test("materialiseExamples leaves row parameterisation untouched without an outline", () => {
 	const value: ParameterisedText = {
 		template: "{unresolved}",
 		parameters: {},
@@ -340,7 +340,7 @@ test("validateSpecification leaves row parameterisation untouched without an out
 		examplesTable: table({ headings: ["Value"], rows: [[value]] }),
 	});
 
-	const [materialised] = validateSpecification({
+	const [materialised] = materialiseExamples({
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [tabularExample] }],
 	});
@@ -420,9 +420,9 @@ test("an ordinary example with an incidental table property stays ordinary", () 
 
 	assert.equal(isExampleOutline(ordinaryExample), false);
 	assert.equal(isStandaloneExamplesTable(ordinaryExample), false);
-	assert.doesNotThrow(() => validateSpecification(specification));
-	assert.equal(validateSpecification(specification)[0], ordinaryExample);
-	assert.equal(validateSpecification(specification)[0].content[0].type, "text");
+	assert.doesNotThrow(() => materialiseExamples(specification));
+	assert.equal(materialiseExamples(specification)[0], ordinaryExample);
+	assert.equal(materialiseExamples(specification)[0].content[0].type, "text");
 	assert.match(renderSpecification(specification), /Ordinary content/);
 	assert.doesNotMatch(renderSpecification(specification), /top-level/);
 });
