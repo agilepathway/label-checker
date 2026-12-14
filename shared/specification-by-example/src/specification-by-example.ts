@@ -41,10 +41,6 @@ export type ContentItem =
 	| { type: "text"; text: Text }
 	| { type: "table"; table: Table };
 
-export type ExampleOutline = {
-	readonly content: NonEmptyArray<ContentItem>;
-};
-
 export type TableFactoryInput = {
 	caption?: string;
 	headings: HeadingInput[];
@@ -57,36 +53,64 @@ export type Example = {
 	associatedData?: Record<string, unknown>;
 };
 
-const tabularExamplesBrand: unique symbol = Symbol("tabular examples");
+const exampleOutlineBrand: unique symbol = Symbol("example outline");
+const standaloneExamplesTableBrand: unique symbol = Symbol(
+	"standalone examples table",
+);
 
-export type TabularExamples = {
-	readonly [tabularExamplesBrand]: true;
+export type ExampleOutline = {
+	readonly [exampleOutlineBrand]: true;
 	id: string;
+	readonly content: NonEmptyArray<ContentItem>;
 	table: Table;
-	outline?: ExampleOutline;
 	associatedData?: Record<string, unknown>;
 };
 
-export type TabularExamplesInput = {
+export type ExampleOutlineInput = {
 	id: string;
+	content: NonEmptyArray<ContentItem>;
 	table: Table;
-	outline?: ExampleOutline;
 	associatedData?: Record<string, unknown>;
 };
 
-export function tabularExamples(input: TabularExamplesInput): TabularExamples {
-	return { ...input, [tabularExamplesBrand]: true };
+export function exampleOutline(input: ExampleOutlineInput): ExampleOutline {
+	return { ...input, [exampleOutlineBrand]: true };
 }
 
-export function isTabularExamples(
-	example: Example | TabularExamples,
-): example is TabularExamples {
-	return tabularExamplesBrand in example;
+export type StandaloneExamplesTable = {
+	readonly [standaloneExamplesTableBrand]: true;
+	id: string;
+	table: Table;
+	associatedData?: Record<string, unknown>;
+};
+
+export type StandaloneExamplesTableInput = {
+	id: string;
+	table: Table;
+	associatedData?: Record<string, unknown>;
+};
+
+export function standaloneExamplesTable(
+	input: StandaloneExamplesTableInput,
+): StandaloneExamplesTable {
+	return { ...input, [standaloneExamplesTableBrand]: true };
+}
+
+export function isExampleOutline(
+	example: Example | ExampleOutline | StandaloneExamplesTable,
+): example is ExampleOutline {
+	return exampleOutlineBrand in example;
+}
+
+export function isStandaloneExamplesTable(
+	example: Example | ExampleOutline | StandaloneExamplesTable,
+): example is StandaloneExamplesTable {
+	return standaloneExamplesTableBrand in example;
 }
 
 export type Rule = {
 	definition: string;
-	examples: (Example | TabularExamples)[];
+	examples: (Example | ExampleOutline | StandaloneExamplesTable)[];
 };
 
 export type Specification = {
@@ -260,36 +284,51 @@ export function soleTable(example: Example): Table {
 	return soleTableItem;
 }
 
-function assertValidTabularExamples(examples: TabularExamples): readonly Row[] {
+type RowGeneratingExample = ExampleOutline | StandaloneExamplesTable;
+
+function rowGeneratingDescription(example: RowGeneratingExample): string {
+	return isExampleOutline(example)
+		? `Example outline "${example.id}"`
+		: `Standalone examples table "${example.id}"`;
+}
+
+function assertValidRowGeneratingExample(
+	examples: RowGeneratingExample,
+): readonly Row[] {
 	const rows = examples.table.rows;
 	if (rows.length === 0) {
 		throw new Error(
-			`Tabular examples "${examples.id}" must contain a table with at least one row.`,
+			`${rowGeneratingDescription(examples)} must contain a table with at least one row.`,
 		);
 	}
 
 	const firstRow = rows[0];
 	if (firstRow === undefined || firstRow.length === 0) {
 		throw new Error(
-			`Tabular examples "${examples.id}" must contain a table with at least one heading.`,
+			`${rowGeneratingDescription(examples)} must contain a table with at least one heading.`,
 		);
 	}
 
 	for (const [rowIndex, row] of rows.entries()) {
-		assertTabularRowWidth(examples.id, row, rowIndex, firstRow.length);
+		assertRowWidth(
+			row,
+			rowIndex,
+			firstRow.length,
+			rowGeneratingDescription(examples),
+		);
 	}
 	return rows;
 }
 
-function assertTabularRowWidth(
-	exampleId: string,
+function assertRowWidth(
 	row: Row,
 	rowIndex: number,
 	expectedWidth: number,
+	description: string,
 ): void {
 	if (row.length !== expectedWidth) {
 		throw new Error(
-			`Tabular examples "${exampleId}" table row ${rowIndex + 1} must have ${expectedWidth} cells.`,
+			`${description} table row ${rowIndex + 1} must have ${expectedWidth} cells.`,
 		);
 	}
 }
@@ -302,11 +341,8 @@ function addUniqueId(ids: Set<string>, id: string): void {
 	ids.add(id);
 }
 
-function generatedRowId(
-	baseId: string,
-	tabularExampleRowIndex: number,
-): string {
-	return `${baseId}-tabularexamplerow${tabularExampleRowIndex + 1}`;
+function generatedRowId(baseId: string, rowIndex: number): string {
+	return `${baseId}-tabularexamplerow${rowIndex + 1}`;
 }
 
 export function validateSpecification(specification: Specification): Example[] {
@@ -328,11 +364,11 @@ export function validateSpecification(specification: Specification): Example[] {
 }
 
 function validateAndMaterialiseExample(
-	example: Example | TabularExamples,
+	example: Example | RowGeneratingExample,
 	failures: string[],
 ): Example[] {
-	if (isTabularExamples(example)) {
-		return materialiseAndValidateTabularExample(example, failures);
+	if (isExampleOutline(example) || isStandaloneExamplesTable(example)) {
+		return materialiseAndValidateRowGeneratingExample(example, failures);
 	}
 
 	validateOrdinaryExampleHeadings(example, failures);
@@ -353,8 +389,8 @@ function validateOrdinaryExampleHeadings(
 	});
 }
 
-function materialiseAndValidateTabularExample(
-	example: TabularExamples,
+function materialiseAndValidateRowGeneratingExample(
+	example: RowGeneratingExample,
 	failures: string[],
 ): Example[] {
 	const [headingRow] = example.table.rows;
@@ -362,7 +398,7 @@ function materialiseAndValidateTabularExample(
 		return [];
 	}
 
-	const context = `Tabular examples "${example.id}" source iteration table`;
+	const context = `${rowGeneratingDescription(example)} source iteration table`;
 	const columns = headingRow.map((cell) => ({
 		published: cell.heading.published !== false,
 		name: cell.heading.name,
@@ -372,45 +408,31 @@ function materialiseAndValidateTabularExample(
 		context,
 		failures,
 	);
-	return example.table.rows.flatMap((row, tabularExampleRowIndex) =>
-		materialiseSourceRow(
-			example,
-			headingRow,
-			columns,
-			row,
-			tabularExampleRowIndex,
-			failures,
-		),
+	return example.table.rows.flatMap((row, rowIndex) =>
+		materialiseSourceRow(example, headingRow, columns, row, rowIndex, failures),
 	);
 }
 
 function materialiseSourceRow(
-	example: TabularExamples,
+	example: RowGeneratingExample,
 	headingRow: Row,
 	columns: readonly { published: boolean; name: string }[],
 	row: Row,
-	tabularExampleRowIndex: number,
+	rowIndex: number,
 	failures: string[],
 ): Example[] {
-	const rowBindings =
-		example.outline === undefined
-			? {}
-			: bindSourceRow(
-					example,
-					columns,
-					row,
-					tabularExampleRowIndex + 1,
-					failures,
-				);
+	const rowBindings = isExampleOutline(example)
+		? bindSourceRow(example, columns, row, rowIndex + 1, failures)
+		: {};
 	if (rowBindings === undefined) {
 		return [];
 	}
 
-	const materialised = materialiseTabularRow(
+	const materialised = materialiseRow(
 		example,
 		headingRow,
 		row,
-		tabularExampleRowIndex,
+		rowIndex,
 		rowBindings,
 		failures,
 	);
@@ -424,7 +446,7 @@ function isTableContent(
 }
 
 function bindSourceRow(
-	example: TabularExamples,
+	example: ExampleOutline,
 	columns: readonly { published: boolean; name: string }[],
 	row: Row,
 	rowNumber: number,
@@ -459,7 +481,7 @@ function bindSourceRow(
 }
 
 function bindSourceCell(
-	example: TabularExamples,
+	example: ExampleOutline,
 	name: string,
 	index: number,
 	row: Row,
@@ -470,7 +492,7 @@ function bindSourceCell(
 	const cell = row[index];
 	if (cell === undefined) {
 		failures.push(
-			`Tabular examples "${example.id}" source row ${rowNumber} is missing a value in column ${index + 1}.`,
+			`${rowGeneratingDescription(example)} source row ${rowNumber} is missing a value in column ${index + 1}.`,
 		);
 		return;
 	}
@@ -478,7 +500,7 @@ function bindSourceCell(
 	const value = bindText(
 		cell.value,
 		{},
-		`Tabular examples "${example.id}" source row ${rowNumber} column ${index + 1}`,
+		`${rowGeneratingDescription(example)} source row ${rowNumber} column ${index + 1}`,
 		failures,
 	);
 	if (value !== undefined) {
@@ -559,69 +581,71 @@ function validateHeadings(
 function validateSpecificationIdentities(specification: Specification): void {
 	const ids = new Set<string>();
 	const examples = specification.rules.flatMap((rule) => rule.examples);
-	const tabularExamples = examples.filter(isTabularExamples);
+	const rowGeneratingExamples = examples.filter(isRowGeneratingExample);
 	for (const example of examples) {
 		validateExampleIdentity(example, ids);
 	}
 
-	validateTabularIdPrefixes(specification, tabularExamples);
+	validateRowGeneratingIdPrefixes(specification, rowGeneratingExamples);
 }
 
 function validateExampleIdentity(
-	example: Example | TabularExamples,
+	example: Example | RowGeneratingExample,
 	ids: Set<string>,
 ): void {
-	if (!(tabularExamplesBrand in example)) {
+	if (!isRowGeneratingExample(example)) {
 		addUniqueId(ids, example.id);
 		return;
 	}
 
-	const rows = assertValidTabularExamples(example);
+	const rows = assertValidRowGeneratingExample(example);
 	addUniqueId(ids, example.id);
-	for (const [tabularExampleRowIndex] of rows.entries()) {
-		addUniqueId(ids, generatedRowId(example.id, tabularExampleRowIndex));
+	for (const [rowIndex] of rows.entries()) {
+		addUniqueId(ids, generatedRowId(example.id, rowIndex));
 	}
 }
 
-function validateTabularIdPrefixes(
+function isRowGeneratingExample(
+	example: Example | RowGeneratingExample,
+): example is RowGeneratingExample {
+	return isExampleOutline(example) || isStandaloneExamplesTable(example);
+}
+
+function validateRowGeneratingIdPrefixes(
 	specification: Specification,
-	tabularExamples: readonly TabularExamples[],
+	rowGeneratingExamples: readonly RowGeneratingExample[],
 ): void {
 	const identities = specification.rules.flatMap((rule) => rule.examples);
-	for (const tabularExample of tabularExamples) {
+	for (const rowGeneratingExample of rowGeneratingExamples) {
 		const conflictingIdentity = identities.find((identity) =>
-			conflictsWithTabularPrefix(identity, tabularExample.id),
+			conflictsWithRowGeneratingPrefix(identity, rowGeneratingExample.id),
 		);
 		if (conflictingIdentity !== undefined) {
 			throw new Error(
-				`Example ID "${conflictingIdentity.id}" conflicts with tabular examples ID prefix "${tabularExample.id}".`,
+				`Example ID "${conflictingIdentity.id}" conflicts with row-generating example ID prefix "${rowGeneratingExample.id}".`,
 			);
 		}
 	}
 }
 
-function conflictsWithTabularPrefix(
-	example: Example | TabularExamples,
+function conflictsWithRowGeneratingPrefix(
+	example: Example | RowGeneratingExample,
 	baseId: string,
 ): boolean {
 	return example.id !== baseId && example.id.startsWith(baseId);
 }
 
-export const materialiseTabularExamples: (
-	specification: Specification,
-) => Example[] = validateSpecification;
-
-function materialiseTabularRow(
-	examples: TabularExamples,
+function materialiseRow(
+	examples: RowGeneratingExample,
 	headingRow: Row,
 	row: Row,
-	tabularExampleRowIndex: number,
+	rowIndex: number,
 	rowBindings: Readonly<Record<string, string>>,
 	failures: string[],
 ): Example | undefined {
 	const outlineContent = bindSuccessfulOutlineContent(
 		examples,
-		tabularExampleRowIndex,
+		rowIndex,
 		rowBindings,
 		failures,
 	);
@@ -650,7 +674,7 @@ function materialiseTabularRow(
 			: [firstOutlineItem, ...remainingOutlineItems, iterationTable];
 
 	return {
-		id: generatedRowId(examples.id, tabularExampleRowIndex),
+		id: generatedRowId(examples.id, rowIndex),
 		content,
 		...(examples.associatedData === undefined
 			? {}
@@ -659,20 +683,20 @@ function materialiseTabularRow(
 }
 
 function bindSuccessfulOutlineContent(
-	examples: TabularExamples,
-	tabularExampleRowIndex: number,
+	examples: RowGeneratingExample,
+	rowIndex: number,
 	rowBindings: Readonly<Record<string, string>>,
 	failures: string[],
 ): ContentItem[] | undefined {
-	if (examples.outline === undefined) {
+	if (!isExampleOutline(examples)) {
 		return [];
 	}
 
 	const rowFailures: string[] = [];
 	const content = bindOutlineContent(
-		examples.outline.content,
+		examples.content,
 		rowBindings,
-		`Tabular examples "${examples.id}" source row ${tabularExampleRowIndex + 1}`,
+		`${rowGeneratingDescription(examples)} source row ${rowIndex + 1}`,
 		rowFailures,
 	);
 	if (content === undefined || rowFailures.length > 0) {

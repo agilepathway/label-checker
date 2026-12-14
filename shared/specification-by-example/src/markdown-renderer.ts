@@ -1,13 +1,18 @@
 import type {
 	ContentItem,
 	Example,
+	ExampleOutline,
 	Rule,
 	Specification,
+	StandaloneExamplesTable,
 	Table,
-	TabularExamples,
 	Text,
 } from "./specification-by-example.ts";
-import { expandText, isTabularExamples } from "./specification-by-example.ts";
+import {
+	expandText,
+	isExampleOutline,
+	isStandaloneExamplesTable,
+} from "./specification-by-example.ts";
 
 function escapePipes(value: string): string {
 	return value.replaceAll("|", "\\|");
@@ -94,26 +99,26 @@ function renderExample(example: Example): string {
 	return ["### Example", ...renderContent(example.content)].join("\n\n");
 }
 
-function renderTabularExamples(examples: TabularExamples): string {
-	const outline = examples.outline;
-	const outlineContent =
-		outline === undefined
-			? []
-			: renderContent(
-					outline.content,
-					new Set(
-						examples.table.rows[0]
-							.filter((cell) => cell.heading.published !== false)
-							.map((cell) => cell.heading.name),
-					),
-				);
-
+function renderExampleOutline(outline: ExampleOutline): string {
 	return [
-		outline === undefined ? "### Examples" : "### Example Outline",
-		...outlineContent,
-		...(outline === undefined ? [] : ["#### Examples"]),
-		renderTable(examples.table),
+		"### Example Outline",
+		...renderContent(
+			outline.content,
+			new Set(
+				outline.table.rows[0]
+					.filter((cell) => cell.heading.published !== false)
+					.map((cell) => cell.heading.name),
+			),
+		),
+		"#### Examples",
+		renderTable(outline.table),
 	].join("\n\n");
+}
+
+function renderStandaloneExamplesTable(
+	examples: StandaloneExamplesTable,
+): string {
+	return ["### Examples", renderTable(examples.table)].join("\n\n");
 }
 
 function renderRule(rule: Rule): string {
@@ -121,9 +126,11 @@ function renderRule(rule: Rule): string {
 		"## Rule",
 		rule.definition,
 		...rule.examples.map((example) =>
-			isTabularExamples(example)
-				? renderTabularExamples(example)
-				: renderExample(example),
+			isExampleOutline(example)
+				? renderExampleOutline(example)
+				: isStandaloneExamplesTable(example)
+					? renderStandaloneExamplesTable(example)
+					: renderExample(example),
 		),
 	].join("\n\n");
 }

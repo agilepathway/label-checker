@@ -7,13 +7,13 @@ import type {
 	ParameterisedText,
 	Rule,
 	Specification,
-	TabularExamples,
+	StandaloneExamplesTable,
 	Text,
 } from "../shared/specification-by-example/src/specification-by-example.ts";
 import {
 	soleTable,
+	standaloneExamplesTable,
 	table,
-	tabularExamples,
 	unpublished,
 } from "../shared/specification-by-example/src/specification-by-example.ts";
 
@@ -90,8 +90,8 @@ function executableExample({
 	};
 }
 
-function tabularExecutableExample(example: Example): TabularExamples {
-	return tabularExamples({
+function tabularExecutableExample(example: Example): StandaloneExamplesTable {
+	return standaloneExamplesTable({
 		id: example.id,
 		table: soleTable(example),
 		...(example.associatedData === undefined

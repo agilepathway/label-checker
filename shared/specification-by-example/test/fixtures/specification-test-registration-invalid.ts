@@ -5,7 +5,7 @@ import type {
 	Example,
 	Specification,
 } from "../../src/specification-by-example.ts";
-import { table, tabularExamples } from "../../src/specification-by-example.ts";
+import { exampleOutline, table } from "../../src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../src/specification-test-registration.ts";
 
 const specification: Specification = {
@@ -18,17 +18,15 @@ const specification: Specification = {
 					id: "registered-too-early",
 					content: [{ type: "text", text: "Example" }],
 				},
-				tabularExamples({
+				exampleOutline({
 					id: "unresolved-outline",
+					content: [
+						{
+							type: "text",
+							text: { template: "{missing}", parameters: {} },
+						},
+					],
 					table: table({ headings: ["Value"], rows: [["one"]] }),
-					outline: {
-						content: [
-							{
-								type: "text",
-								text: { template: "{missing}", parameters: {} },
-							},
-						],
-					},
 				}),
 			],
 		},
@@ -43,7 +41,7 @@ assert.throws(
 	{
 		message: [
 			"Specification validation failed:",
-			'- Tabular examples "unresolved-outline" source row 1 outline text item 1 has an unresolved parameter "missing".',
+			'- Example outline "unresolved-outline" source row 1 outline text item 1 has an unresolved parameter "missing".',
 		].join("\n"),
 	},
 );

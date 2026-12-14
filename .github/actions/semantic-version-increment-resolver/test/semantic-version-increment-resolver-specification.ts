@@ -1,12 +1,12 @@
 import type {
 	Example,
-	ExampleOutline,
 	Rule,
 	Specification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
+	exampleOutline,
+	standaloneExamplesTable,
 	table,
-	tabularExamples,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
 const duplicateNameErrorExample: Example = {
@@ -43,7 +43,7 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 	definition:
 		"The three specified increment names must be distinct, regardless of case.",
 	examples: [
-		tabularExamples({
+		standaloneExamplesTable({
 			id: "distinct-increment-names",
 			table: table({
 				headings: [
@@ -64,7 +64,7 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 				],
 			}),
 		}),
-		tabularExamples({
+		standaloneExamplesTable({
 			id: "case-insensitive-duplicate-names",
 			table: table({
 				caption: "Names that differ only by case are considered identical.",
@@ -84,7 +84,8 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 	],
 };
 
-const emptyIncrementNameOutline: ExampleOutline = {
+const emptyIncrementNameOutline = exampleOutline({
+	id: "empty-increment-name",
 	content: [
 		{
 			type: "text",
@@ -103,32 +104,28 @@ const emptyIncrementNameOutline: ExampleOutline = {
 			},
 		},
 	],
-};
+	table: table({
+		headings: ["scenario", "input-name"],
+		rows: [
+			["empty", "major-increment-name"],
+			["empty", "minor-increment-name"],
+			["empty", "patch-increment-name"],
+			["empty", "increment-name"],
+			["whitespace-only", "major-increment-name"],
+			["whitespace-only", "minor-increment-name"],
+			["whitespace-only", "patch-increment-name"],
+			["whitespace-only", "increment-name"],
+		],
+	}),
+});
 
 const emptyIncrementNameRule: Rule = {
 	definition: "Increment names must not be empty or contain only whitespace.",
-	examples: [
-		tabularExamples({
-			id: "empty-increment-name",
-			table: table({
-				headings: ["scenario", "input-name"],
-				rows: [
-					["empty", "major-increment-name"],
-					["empty", "minor-increment-name"],
-					["empty", "patch-increment-name"],
-					["empty", "increment-name"],
-					["whitespace-only", "major-increment-name"],
-					["whitespace-only", "minor-increment-name"],
-					["whitespace-only", "patch-increment-name"],
-					["whitespace-only", "increment-name"],
-				],
-			}),
-			outline: emptyIncrementNameOutline,
-		}),
-	],
+	examples: [emptyIncrementNameOutline],
 };
 
-const basicIncrementMappingOutline: ExampleOutline = {
+const basicIncrementMappingOutline = exampleOutline({
+	id: "basic-increment-mapping",
 	content: [
 		{
 			type: "text",
@@ -160,28 +157,24 @@ const basicIncrementMappingOutline: ExampleOutline = {
 			},
 		},
 	],
-};
+	table: table({
+		headings: ["increment-name", "increment"],
+		rows: [
+			["release:major", "major"],
+			["release:minor", "minor"],
+			["release:patch", "patch"],
+		],
+	}),
+});
 
 const basicIncrementMappingRule: Rule = {
 	definition:
 		"The resolver receives one of the three specified semantic version increment names and maps it to whichever of `major`, `minor` or `patch` it corresponds to.",
-	examples: [
-		tabularExamples({
-			id: "basic-increment-mapping",
-			table: table({
-				headings: ["increment-name", "increment"],
-				rows: [
-					["release:major", "major"],
-					["release:minor", "minor"],
-					["release:patch", "patch"],
-				],
-			}),
-			outline: basicIncrementMappingOutline,
-		}),
-	],
+	examples: [basicIncrementMappingOutline],
 };
 
-const unknownIncrementNameOutline: ExampleOutline = {
+const unknownIncrementNameOutline = exampleOutline({
+	id: "unknown-increment-name",
 	content: [
 		{
 			type: "text",
@@ -207,7 +200,11 @@ const unknownIncrementNameOutline: ExampleOutline = {
 		},
 		{ type: "text", text: "**Then** resolution fails." },
 	],
-};
+	table: table({
+		headings: ["increment-name"],
+		rows: [["release:other"], ["major-version"], ["hotfix"]],
+	}),
+});
 
 const unknownIncrementNameErrorExample: Example = {
 	id: "increment-name-unknown-error-message",
@@ -251,20 +248,11 @@ const unknownIncrementNameErrorExample: Example = {
 const unknownIncrementNameRule: Rule = {
 	definition:
 		"The resolver fails when `increment-name` does not match any of the three specified increment names.",
-	examples: [
-		tabularExamples({
-			id: "unknown-increment-name",
-			table: table({
-				headings: ["increment-name"],
-				rows: [["release:other"], ["major-version"], ["hotfix"]],
-			}),
-			outline: unknownIncrementNameOutline,
-		}),
-		unknownIncrementNameErrorExample,
-	],
+	examples: [unknownIncrementNameOutline, unknownIncrementNameErrorExample],
 };
 
-const caseInsensitiveIncrementNameOutline: ExampleOutline = {
+const caseInsensitiveIncrementNameOutline = exampleOutline({
+	id: "case-insensitive-increment-name",
 	content: [
 		{
 			type: "text",
@@ -289,27 +277,22 @@ const caseInsensitiveIncrementNameOutline: ExampleOutline = {
 			},
 		},
 	],
-};
+	table: table({
+		headings: ["increment-name"],
+		rows: [["release:major"], ["Release:Major"], ["RELEASE:MAJOR"]],
+	}),
+});
 
 const caseInsensitiveIncrementNameRule: Rule = {
 	definition: "The resolver matches increment names without regard to case.",
-	examples: [
-		tabularExamples({
-			id: "case-insensitive-increment-name",
-			table: table({
-				headings: ["increment-name"],
-				rows: [["release:major"], ["Release:Major"], ["RELEASE:MAJOR"]],
-			}),
-			outline: caseInsensitiveIncrementNameOutline,
-		}),
-	],
+	examples: [caseInsensitiveIncrementNameOutline],
 };
 
 const configuredIncrementNamesRule: Rule = {
 	definition:
 		"Each increment name has a default, or the name can be specified by the consumer.",
 	examples: [
-		tabularExamples({
+		standaloneExamplesTable({
 			id: "configured-increment-names",
 			table: table({
 				headings: [
