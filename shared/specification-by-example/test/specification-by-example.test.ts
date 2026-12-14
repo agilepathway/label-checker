@@ -19,6 +19,7 @@ import {
 	rawCellAt,
 	rawCellAtAnyOf,
 	type Specification,
+	type StandaloneExamplesTable,
 	soleTable,
 	soleText,
 	standaloneExamplesTable,
@@ -1171,6 +1172,46 @@ test("standaloneExamplesTable directly owns its row-generating table", () => {
 	assert.equal(isExampleOutline(result), false);
 	assert.equal(isStandaloneExamplesTable(result), true);
 	assert.equal(result.table.rows[0][0].value, "row value");
+});
+
+test("standaloneExamplesTable does not retain an outline brand", () => {
+	const outline = exampleOutline({
+		id: "outline",
+		content: [{ type: "text", text: "Shared content" }],
+		table: table({ headings: ["Input"], rows: [["row value"]] }),
+	});
+
+	// @ts-expect-error An outline cannot be used as standalone-table input.
+	const result = standaloneExamplesTable(outline);
+
+	assert.equal(isExampleOutline(result), false);
+	assert.equal(isStandaloneExamplesTable(result), true);
+	assert.equal("content" in result, false);
+	assert.equal(result.id, outline.id);
+	assert.equal(result.table, outline.table);
+});
+
+test("row-generating constructs cannot be used as ordinary examples", () => {
+	const verifyConstructTypes = (
+		example: Example,
+		outline: ExampleOutline,
+		examplesTable: StandaloneExamplesTable,
+	): void => {
+		const ordinary: Example = example;
+		void ordinary;
+
+		// @ts-expect-error Outlines must be materialised before execution.
+		const outlineAsExample: Example = outline;
+		// @ts-expect-error Standalone tables must be materialised before execution.
+		const tableAsExample: Example = examplesTable;
+		// @ts-expect-error Helpers for executable examples reject outlines.
+		soleTable(outline);
+		// @ts-expect-error Helpers for executable examples reject standalone tables.
+		soleTable(examplesTable);
+		void outlineAsExample;
+		void tableAsExample;
+	};
+	void verifyConstructTypes;
 });
 
 test("ParameterisedText properties and parameters are readonly", () => {

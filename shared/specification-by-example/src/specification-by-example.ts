@@ -48,6 +48,7 @@ export type TableFactoryInput = {
 };
 
 export type Example = {
+	readonly [rowGeneratingExampleBrand]?: never;
 	id: string;
 	content: NonEmptyArray<ContentItem>;
 	associatedData?: Record<string, unknown>;
@@ -57,9 +58,13 @@ const exampleOutlineBrand: unique symbol = Symbol("example outline");
 const standaloneExamplesTableBrand: unique symbol = Symbol(
 	"standalone examples table",
 );
+const rowGeneratingExampleBrand: unique symbol = Symbol(
+	"row-generating example",
+);
 
 export type ExampleOutline = {
 	readonly [exampleOutlineBrand]: true;
+	readonly [rowGeneratingExampleBrand]: true;
 	id: string;
 	readonly content: NonEmptyArray<ContentItem>;
 	table: Table;
@@ -74,11 +79,21 @@ export type ExampleOutlineInput = {
 };
 
 export function exampleOutline(input: ExampleOutlineInput): ExampleOutline {
-	return { ...input, [exampleOutlineBrand]: true };
+	return {
+		id: input.id,
+		content: input.content,
+		table: input.table,
+		...(input.associatedData === undefined
+			? {}
+			: { associatedData: input.associatedData }),
+		[exampleOutlineBrand]: true,
+		[rowGeneratingExampleBrand]: true,
+	};
 }
 
 export type StandaloneExamplesTable = {
 	readonly [standaloneExamplesTableBrand]: true;
+	readonly [rowGeneratingExampleBrand]: true;
 	id: string;
 	table: Table;
 	associatedData?: Record<string, unknown>;
@@ -88,12 +103,21 @@ export type StandaloneExamplesTableInput = {
 	id: string;
 	table: Table;
 	associatedData?: Record<string, unknown>;
+	content?: never;
 };
 
 export function standaloneExamplesTable(
 	input: StandaloneExamplesTableInput,
 ): StandaloneExamplesTable {
-	return { ...input, [standaloneExamplesTableBrand]: true };
+	return {
+		id: input.id,
+		table: input.table,
+		...(input.associatedData === undefined
+			? {}
+			: { associatedData: input.associatedData }),
+		[standaloneExamplesTableBrand]: true,
+		[rowGeneratingExampleBrand]: true,
+	};
 }
 
 export function isExampleOutline(
