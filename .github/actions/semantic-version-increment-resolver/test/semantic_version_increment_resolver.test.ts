@@ -28,25 +28,134 @@ const defaultNames = readDefaultNames(
 );
 
 function readDefaultNames(actionYaml: string): Record<string, string> {
-	const readDefault = (inputName: string): string => {
-		const inputBlock = actionYaml.match(
-			new RegExp(`^ {2}${inputName}:\\n((?: {4}.*\\n)*)`, "m"),
-		)?.[1];
-		const value = inputBlock?.match(/^ {4}default: ([^\r\n]+)$/m)?.[1];
-		if (value === undefined) {
-			throw new Error(
-				`Could not read the default for "${inputName}" from action.yml.`,
-			);
-		}
-		return value.trim();
-	};
-
+	const lines = actionYaml.replaceAll("\r\n", "\n").split("\n");
 	return {
-		"INPUT_MAJOR-INCREMENT-NAME": readDefault("major-increment-name"),
-		"INPUT_MINOR-INCREMENT-NAME": readDefault("minor-increment-name"),
-		"INPUT_PATCH-INCREMENT-NAME": readDefault("patch-increment-name"),
+		"INPUT_MAJOR-INCREMENT-NAME": readInputDefault(
+			lines,
+			"major-increment-name",
+		),
+		"INPUT_MINOR-INCREMENT-NAME": readInputDefault(
+			lines,
+			"minor-increment-name",
+		),
+		"INPUT_PATCH-INCREMENT-NAME": readInputDefault(
+			lines,
+			"patch-increment-name",
+		),
 	};
 }
+
+function readInputDefault(lines: string[], inputName: string): string {
+	const inputLines = findInputBlock(lines, inputName);
+	const defaultLine = inputLines.find((line) => /^ {4}default:\s*/.test(line));
+	if (defaultLine === undefined) {
+		throw new Error(
+			`Input "${inputName}" in action.yml is missing its required default.`,
+		);
+	}
+
+	return parseDefaultScalar(
+		inputName,
+		defaultLine.replace(/^ {4}default:\s*/, "").trim(),
+	);
+}
+
+function findInputBlock(lines: string[], inputName: string): string[] {
+	const inputHeader = new RegExp(`^ {2}${inputName}:\\s*$`);
+	const inputStart = lines.findIndex((line) => inputHeader.test(line));
+	if (inputStart === -1) {
+		throw new Error(`Could not find input "${inputName}" in action.yml.`);
+	}
+
+	const inputEnd = lines.findIndex(
+		(line, index) => index > inputStart && /^ {2}[\w-]+:\s*$/.test(line),
+	);
+	return lines.slice(inputStart + 1, inputEnd === -1 ? undefined : inputEnd);
+}
+
+function parseDefaultScalar(inputName: string, rawValue: string): string {
+	if (rawValue.length === 0) {
+		throw new Error(`Input "${inputName}" in action.yml has an empty default.`);
+	}
+
+	const quote = rawValue[0];
+	if (quote === "'" || quote === '"') {
+		return parseQuotedDefault(inputName, rawValue, quote);
+	}
+	if (rawValue.endsWith("'") || rawValue.endsWith('"')) {
+		throw new Error(
+			`Input "${inputName}" in action.yml has an invalid quoted default.`,
+		);
+	}
+	return rawValue;
+}
+
+function parseQuotedDefault(
+	inputName: string,
+	rawValue: string,
+	quote: string,
+): string {
+	if (!rawValue.endsWith(quote) || rawValue.length < 2) {
+		throw new Error(
+			`Input "${inputName}" in action.yml has an unterminated quoted default.`,
+		);
+	}
+	const value = rawValue.slice(1, -1);
+	return quote === "'" ? value.replaceAll("''", "'") : value;
+}
+
+test("reads action defaults from LF and CRLF metadata with quoted and unquoted scalars", () => {
+	const expected = {
+		"INPUT_MAJOR-INCREMENT-NAME": "release:major",
+		"INPUT_MINOR-INCREMENT-NAME": "release:minor",
+		"INPUT_PATCH-INCREMENT-NAME": "release:patch",
+	};
+	const actionMetadata = (lineEnding: string, quote: string): string =>
+		[
+			"inputs:",
+			"  major-increment-name:",
+			`    default: ${quote}release:major${quote}`,
+			"  minor-increment-name:",
+			`    default: ${quote}release:minor${quote}`,
+			"  patch-increment-name:",
+			`    default: ${quote}release:patch${quote}`,
+		].join(lineEnding);
+
+	for (const lineEnding of ["\n", "\r\n"]) {
+		for (const quote of ["", "'", '"']) {
+			assert.deepEqual(
+				readDefaultNames(actionMetadata(lineEnding, quote)),
+				expected,
+			);
+		}
+	}
+});
+
+test("fails clearly when an action input or required default is absent", () => {
+	const actionMetadata = [
+		"inputs:",
+		"  major-increment-name:",
+		"    description: Name representing a major increment",
+		"  minor-increment-name:",
+		"    default: release:minor",
+		"  patch-increment-name:",
+		"    default: release:patch",
+	].join("\n");
+
+	assert.throws(() => readDefaultNames(actionMetadata), {
+		message:
+			'Input "major-increment-name" in action.yml is missing its required default.',
+	});
+	assert.throws(
+		() =>
+			readDefaultNames(
+				actionMetadata.replace("  major-increment-name:", "  major-name:"),
+			),
+		{
+			message: 'Could not find input "major-increment-name" in action.yml.',
+		},
+	);
+});
 
 registerSpecificationTests(
 	semanticVersionIncrementResolverSpecification,
@@ -493,28 +602,46 @@ async function testConfiguredIncrementNamesExample(
 		throw new Error(`Example "${example.id}" has no table row.`);
 	}
 
-	const configuredNames = {
-		"INPUT_MAJOR-INCREMENT-NAME":
-			cellAt(row, "Default major name") ||
-			defaultNames["INPUT_MAJOR-INCREMENT-NAME"],
-		"INPUT_MINOR-INCREMENT-NAME":
-			cellAt(row, "Default minor name") ||
-			defaultNames["INPUT_MINOR-INCREMENT-NAME"],
-		"INPUT_PATCH-INCREMENT-NAME":
-			cellAt(row, "Default patch name") ||
-			defaultNames["INPUT_PATCH-INCREMENT-NAME"],
-	};
 	const expectedIncrements = [
-		["Configured major name", "major"],
-		["Configured minor name", "minor"],
-		["Configured patch name", "patch"],
+		[
+			"INPUT_MAJOR-INCREMENT-NAME",
+			"Default major name",
+			"Configured major name",
+			"major",
+		],
+		[
+			"INPUT_MINOR-INCREMENT-NAME",
+			"Default minor name",
+			"Configured minor name",
+			"minor",
+		],
+		[
+			"INPUT_PATCH-INCREMENT-NAME",
+			"Default patch name",
+			"Configured patch name",
+			"patch",
+		],
 	] as const;
 
-	for (const [heading, increment] of expectedIncrements) {
-		const incrementName = cellAt(row, heading);
+	for (const [
+		inputName,
+		defaultHeading,
+		configuredHeading,
+		increment,
+	] of expectedIncrements) {
+		const defaultName = cellAt(row, defaultHeading);
+		const configuredName = defaultName || defaultNames[inputName];
+		const expectedConfiguredName = cellAt(row, configuredHeading);
+		assert.equal(
+			configuredName,
+			expectedConfiguredName,
+			`${example.id}: expected ${inputName} to be exactly "${expectedConfiguredName}"`,
+		);
+
 		const result = await runAction({
-			...configuredNames,
-			"INPUT_INCREMENT-NAME": incrementName,
+			...defaultNames,
+			[inputName]: configuredName,
+			"INPUT_INCREMENT-NAME": expectedConfiguredName,
 		});
 
 		assert.equal(result.status, 0, `${example.id}: ${result.stderr}`);
