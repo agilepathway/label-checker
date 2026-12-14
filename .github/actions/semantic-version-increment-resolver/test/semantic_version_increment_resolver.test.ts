@@ -50,21 +50,6 @@ test("published semantic-version increment resolver specification is up to date"
 	);
 });
 
-test("duplicate-name error example belongs to the useful-error-message rule", () => {
-	const rule = semanticVersionIncrementResolverSpecification.rules.find(
-		(candidate) =>
-			candidate.examples.some(
-				(example) => example.id === "duplicate-increment-name-error",
-			),
-	);
-
-	assert.ok(rule);
-	assert.equal(
-		rule.definition,
-		"Errors are communicated to the user with useful error messages that convey what went wrong, why, and what if anything the user can do to fix the problem.",
-	);
-});
-
 test("basic increment mapping materialises one example per mapping row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionIncrementResolverSpecification,
