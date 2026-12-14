@@ -21,13 +21,12 @@ import {
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
 
+import { readResolverIncrementNameDefaults } from "./action-yaml-reader.ts";
 import { semanticVersionIncrementResolverSpecification } from "./semantic-version-increment-resolver-specification.ts";
 
-const defaultNames = {
-	"INPUT_MAJOR-INCREMENT-NAME": "release:major",
-	"INPUT_MINOR-INCREMENT-NAME": "release:minor",
-	"INPUT_PATCH-INCREMENT-NAME": "release:patch",
-};
+const defaultNames = readResolverIncrementNameDefaults(
+	await readFile(new URL("../action.yml", import.meta.url), "utf8"),
+);
 
 registerSpecificationTests(
 	semanticVersionIncrementResolverSpecification,
@@ -225,6 +224,69 @@ test("case-insensitive increment-name example materialises one example per case"
 	}
 });
 
+test("configured increment names materialise one example per configuration scenario", () => {
+	const examples = materialiseTabularExamples(
+		semanticVersionIncrementResolverSpecification,
+	).filter((example) =>
+		example.id.startsWith("configured-increment-names-tabularexamplerow"),
+	);
+	const headings = [
+		"Default major name",
+		"Default minor name",
+		"Default patch name",
+		"Configured major name",
+		"Configured minor name",
+		"Configured patch name",
+	];
+
+	assert.deepEqual(
+		examples.map((example) => example.id),
+		Array.from(
+			{ length: 6 },
+			(_unused, index) =>
+				`configured-increment-names-tabularexamplerow${index + 1}`,
+		),
+	);
+	assert.deepEqual(
+		examples.map((example) => example.content.map((item) => item.type)),
+		Array.from({ length: 6 }, () => ["table"]),
+	);
+	assert.deepEqual(
+		examples.map((example) =>
+			headings.map((heading) => cellAt(soleTable(example).rows[0], heading)),
+		),
+		[
+			["", "", "", "release:major", "release:minor", "release:patch"],
+			[
+				"major-version",
+				"minor-version",
+				"patch-version",
+				"major-version",
+				"minor-version",
+				"patch-version",
+			],
+			[
+				"major-version",
+				"",
+				"",
+				"major-version",
+				"release:minor",
+				"release:patch",
+			],
+			["", "new-feature", "", "release:major", "new-feature", "release:patch"],
+			["", "", "bug-fix", "release:major", "release:minor", "bug-fix"],
+			[
+				"breaking-change",
+				"new-feature",
+				"bug-fix",
+				"breaking-change",
+				"new-feature",
+				"bug-fix",
+			],
+		],
+	);
+});
+
 test("resolves default increment names without regard to case", async () => {
 	const result = await runAction({
 		...defaultNames,
@@ -280,37 +342,24 @@ test("rejects empty and unknown names", async () => {
 });
 
 function runResolverExample(example: Example): Promise<void> {
-	if (example.id.startsWith("empty-increment-name-tabularexamplerow")) {
-		return testEmptyIncrementNameExample(example);
+	const [baseId] = example.id.split("-tabularexamplerow");
+	switch (baseId) {
+		case "empty-increment-name":
+			return testEmptyIncrementNameExample(example);
+		case "basic-increment-mapping":
+			return testBasicIncrementMappingExample(example);
+		case "unknown-increment-name":
+			return testUnknownIncrementNameExample(example);
+		case "case-insensitive-increment-name":
+			return testCaseInsensitiveIncrementNameExample(example);
+		case "configured-increment-names":
+			return testConfiguredIncrementNamesExample(example);
+		case "case-insensitive-duplicate-names":
+		case "distinct-increment-names":
+			return testDistinctIncrementNamesExample(example);
+		default:
+			throw new Error(`Unexpected semantic-version example: ${example.id}`);
 	}
-
-	if (example.id.startsWith("basic-increment-mapping-tabularexamplerow")) {
-		return testBasicIncrementMappingExample(example);
-	}
-
-	if (example.id.startsWith("unknown-increment-name-tabularexamplerow")) {
-		return testUnknownIncrementNameExample(example);
-	}
-
-	if (
-		example.id.startsWith("case-insensitive-increment-name-tabularexamplerow")
-	) {
-		return testCaseInsensitiveIncrementNameExample(example);
-	}
-
-	if (isDistinctIncrementNamesExample(example)) {
-		return testDistinctIncrementNamesExample(example);
-	}
-
-	throw new Error(`Unexpected semantic-version example: ${example.id}`);
-}
-
-function isDistinctIncrementNamesExample(example: Example): boolean {
-	return (
-		example.id.startsWith(
-			"case-insensitive-duplicate-names-tabularexamplerow",
-		) || example.id.startsWith("distinct-increment-names-tabularexamplerow")
-	);
 }
 
 async function testEmptyIncrementNameExample(example: Example): Promise<void> {
@@ -414,6 +463,74 @@ async function testCaseInsensitiveIncrementNameExample(
 
 	assert.equal(result.status, 0, `${example.id}: ${result.stderr}`);
 	assert.equal(result.output, "increment=major\n", example.id);
+}
+
+async function testConfiguredIncrementNamesExample(
+	example: Example,
+): Promise<void> {
+	const [row] = soleTable(example).rows;
+	if (row === undefined) {
+		throw new Error(`Example "${example.id}" has no table row.`);
+	}
+
+	const expectedIncrements = [
+		[
+			"INPUT_MAJOR-INCREMENT-NAME",
+			"Default major name",
+			"Configured major name",
+			"major",
+		],
+		[
+			"INPUT_MINOR-INCREMENT-NAME",
+			"Default minor name",
+			"Configured minor name",
+			"minor",
+		],
+		[
+			"INPUT_PATCH-INCREMENT-NAME",
+			"Default patch name",
+			"Configured patch name",
+			"patch",
+		],
+	] as const;
+
+	const effectiveNames = Object.fromEntries(
+		expectedIncrements.map(([inputName, defaultHeading]) => {
+			const defaultName = cellAt(row, defaultHeading);
+			return [inputName, defaultName || defaultNames[inputName]];
+		}),
+	);
+
+	for (const [
+		inputName,
+		_defaultHeading,
+		configuredHeading,
+	] of expectedIncrements) {
+		const configuredName = effectiveNames[inputName];
+		assert.ok(configuredName !== undefined);
+		const expectedConfiguredName = cellAt(row, configuredHeading);
+		assert.equal(
+			configuredName,
+			expectedConfiguredName,
+			`${example.id}: expected ${inputName} to be exactly "${expectedConfiguredName}"`,
+		);
+	}
+
+	for (const [
+		_inputName,
+		_defaultHeading,
+		configuredHeading,
+		increment,
+	] of expectedIncrements) {
+		const expectedConfiguredName = cellAt(row, configuredHeading);
+		const result = await runAction({
+			...effectiveNames,
+			"INPUT_INCREMENT-NAME": expectedConfiguredName,
+		});
+
+		assert.equal(result.status, 0, `${example.id}: ${result.stderr}`);
+		assert.equal(result.output, `increment=${increment}\n`, example.id);
+	}
 }
 
 async function testEmptyIncrementName(

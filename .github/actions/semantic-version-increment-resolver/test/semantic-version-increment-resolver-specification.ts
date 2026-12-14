@@ -222,6 +222,62 @@ const caseInsensitiveIncrementNameRule: Rule = {
 	],
 };
 
+const configuredIncrementNamesRule: Rule = {
+	definition:
+		"Each increment name has a default, or the name can be specified by the consumer.",
+	examples: [
+		tabularExamples({
+			id: "configured-increment-names",
+			table: table({
+				headings: [
+					"Default major name",
+					"Default minor name",
+					"Default patch name",
+					"Configured major name",
+					"Configured minor name",
+					"Configured patch name",
+				],
+				rows: [
+					["", "", "", "release:major", "release:minor", "release:patch"],
+					[
+						"major-version",
+						"minor-version",
+						"patch-version",
+						"major-version",
+						"minor-version",
+						"patch-version",
+					],
+					[
+						"major-version",
+						"",
+						"",
+						"major-version",
+						"release:minor",
+						"release:patch",
+					],
+					[
+						"",
+						"new-feature",
+						"",
+						"release:major",
+						"new-feature",
+						"release:patch",
+					],
+					["", "", "bug-fix", "release:major", "release:minor", "bug-fix"],
+					[
+						"breaking-change",
+						"new-feature",
+						"bug-fix",
+						"breaking-change",
+						"new-feature",
+						"bug-fix",
+					],
+				],
+			}),
+		}),
+	],
+};
+
 export const semanticVersionIncrementResolverSpecification: Specification = {
 	title: "Semantic version increment resolver",
 	overview:
@@ -232,5 +288,6 @@ export const semanticVersionIncrementResolverSpecification: Specification = {
 		basicIncrementMappingRule,
 		unknownIncrementNameRule,
 		caseInsensitiveIncrementNameRule,
+		configuredIncrementNamesRule,
 	],
 };
