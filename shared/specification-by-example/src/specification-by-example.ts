@@ -387,6 +387,9 @@ export function validateSpecification(specification: Specification): Example[] {
 	return examples;
 }
 
+export const materialiseExamples: typeof validateSpecification =
+	validateSpecification;
+
 function validateAndMaterialiseExample(
 	example: Example | RowGeneratingExample,
 	failures: string[],
