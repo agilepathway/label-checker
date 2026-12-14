@@ -57,12 +57,19 @@ const emptyIncrementNameOutline: ExampleOutline = {
 		{
 			type: "text",
 			text: {
-				template:
-					"**When** the resolver receives an empty or whitespace-only {input-name} input",
+				template: "**Given** the {input-name} input is {scenario}",
 				parameters: {},
 			},
 		},
-		{ type: "text", text: "**Then** resolution fails." },
+		{ type: "text", text: "**When** the resolver runs" },
+		{
+			type: "text",
+			text: {
+				template:
+					"**Then** resolution fails with the error message:\n\n```Input `{input-name}` must not be empty or contain only whitespace.```",
+				parameters: {},
+			},
+		},
 	],
 };
 
@@ -72,12 +79,16 @@ const emptyIncrementNameRule: Rule = {
 		tabularExamples({
 			id: "empty-increment-name",
 			table: table({
-				headings: ["input-name"],
+				headings: ["scenario", "input-name"],
 				rows: [
-					["major-increment-name"],
-					["minor-increment-name"],
-					["patch-increment-name"],
-					["increment-name"],
+					["empty", "major-increment-name"],
+					["empty", "minor-increment-name"],
+					["empty", "patch-increment-name"],
+					["empty", "increment-name"],
+					["whitespace-only", "major-increment-name"],
+					["whitespace-only", "minor-increment-name"],
+					["whitespace-only", "patch-increment-name"],
+					["whitespace-only", "increment-name"],
 				],
 			}),
 			outline: emptyIncrementNameOutline,
