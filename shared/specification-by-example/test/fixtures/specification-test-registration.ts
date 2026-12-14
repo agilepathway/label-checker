@@ -6,10 +6,10 @@ import type {
 } from "../../src/specification-by-example.ts";
 import {
 	allText,
-	isTabularExamples,
+	exampleOutline,
+	isExampleOutline,
 	soleTable,
 	table,
-	tabularExamples,
 } from "../../src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../src/specification-test-registration.ts";
 
@@ -34,20 +34,18 @@ const specification: Specification = {
 			definition: "First rule",
 			examples: [
 				createExample("first-example"),
-				tabularExamples({
+				exampleOutline({
 					id: "tabular-example",
-					table: table({
+					content: [
+						{
+							type: "text",
+							text: { template: "Value {Value}", parameters: {} },
+						},
+					],
+					examplesTable: table({
 						headings: ["Value"],
 						rows: [["first row"], ["second row"]],
 					}),
-					outline: {
-						content: [
-							{
-								type: "text",
-								text: { template: "Value {Value}", parameters: {} },
-							},
-						],
-					},
 				}),
 				createExample("second-example"),
 			],
@@ -77,7 +75,7 @@ function verifyRegistrationOrder(example: Example): Promise<void> {
 	if (example.id.startsWith("tabular-example-tabularexamplerow")) {
 		const expectedValue = expectedValueById.get(example.id);
 		assert(expectedValue !== undefined, `Unexpected example ID: ${example.id}`);
-		assert.equal(isTabularExamples(example), false);
+		assert.equal(isExampleOutline(example), false);
 		assert.deepEqual(allText(example)[0], {
 			template: "Value {Value}",
 			parameters: { Value: expectedValue },

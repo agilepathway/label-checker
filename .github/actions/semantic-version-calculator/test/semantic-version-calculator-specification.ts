@@ -3,13 +3,13 @@ import type {
 	Specification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
+	standaloneExamplesTable,
 	table,
-	tabularExamples,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
-const versionTagFormatExamples = tabularExamples({
+const versionTagFormatExamples = standaloneExamplesTable({
 	id: "version-tag-format",
-	table: table({
+	examplesTable: table({
 		headings: ["Existing tag", "Accepted?", "Notes"],
 		rows: [
 			["v2.0.0", "Yes", ""],
@@ -38,9 +38,9 @@ const requestedIncrementRule: Rule = {
 	definition:
 		"The consumer must provide exactly one semantic version increment: `major`, `minor` or `patch`. The value is case-insensitive.",
 	examples: [
-		tabularExamples({
+		standaloneExamplesTable({
 			id: "requested-increment-values",
-			table: table({
+			examplesTable: table({
 				headings: ["Input", "Outcome"],
 				rows: [
 					["major", "Accepted"],
@@ -71,9 +71,9 @@ const highestExistingSemanticVersionTagRule: Rule = {
 	definition:
 		"The version increment is applied against the highest valid existing semantic version tag in the repository.",
 	examples: [
-		tabularExamples({
+		standaloneExamplesTable({
 			id: "highest-existing-semantic-version-tag",
-			table: table({
+			examplesTable: table({
 				headings: [
 					"Existing tags",
 					"Highest existing semantic version tag",
@@ -118,9 +118,9 @@ const requiresExistingSemanticVersionTagRule: Rule = {
 	],
 };
 
-const calculatingNextVersionExamples = tabularExamples({
+const calculatingNextVersionExamples = standaloneExamplesTable({
 	id: "calculating-next-version",
-	table: table({
+	examplesTable: table({
 		headings: ["Starting version", "Increment", "Result"],
 		rows: [
 			["v2.4.7", "patch", "v2.4.8"],

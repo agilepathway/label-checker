@@ -14,8 +14,8 @@ import type {
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import {
 	cellAt,
-	materialiseTabularExamples,
 	soleTable,
+	validateSpecification,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 import { registerSpecificationTests } from "../../../../shared/specification-by-example/src/specification-test-registration.ts";
 import { FakeGitHubApi } from "../../test-support/fake-github-api.ts";
@@ -46,7 +46,7 @@ test("published semantic-version calculation specification is up to date", async
 });
 
 test("calculating-next-version registers one example per table row", () => {
-	const examples = materialiseTabularExamples(
+	const examples = validateSpecification(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
 		example.id.startsWith("calculating-next-version-tabularexamplerow"),
@@ -64,7 +64,7 @@ test("calculating-next-version registers one example per table row", () => {
 });
 
 test("version-tag-format registers one example per table row", () => {
-	const examples = materialiseTabularExamples(
+	const examples = validateSpecification(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
 		example.id.startsWith("version-tag-format-tabularexamplerow"),
@@ -81,7 +81,7 @@ test("version-tag-format registers one example per table row", () => {
 });
 
 test("requested-increment-values registers one example per table row", () => {
-	const examples = materialiseTabularExamples(
+	const examples = validateSpecification(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
 		example.id.startsWith("requested-increment-values-tabularexamplerow"),
@@ -99,7 +99,7 @@ test("requested-increment-values registers one example per table row", () => {
 });
 
 test("highest-existing-semantic-version-tag registers one example per table row", () => {
-	const examples = materialiseTabularExamples(
+	const examples = validateSpecification(
 		semanticVersionCalculationSpecification,
 	).filter((example) =>
 		example.id.startsWith(

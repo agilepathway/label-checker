@@ -6,8 +6,9 @@ import type {
 	Specification,
 } from "../src/specification-by-example.ts";
 import {
+	exampleOutline,
+	standaloneExamplesTable,
 	table,
-	tabularExamples,
 	unpublished,
 	validateSpecification,
 } from "../src/specification-by-example.ts";
@@ -220,21 +221,19 @@ test("renderSpecification renders tabular examples with outline text", () => {
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{ type: "text", text: "When an input is processed." },
+							{ type: "text", text: "Then its result is produced." },
+						],
+						examplesTable: table({
 							headings: ["Input", "Result"],
 							rows: [
 								["one", "first"],
 								["two", "second"],
 							],
 						}),
-						outline: {
-							content: [
-								{ type: "text", text: "When an input is processed." },
-								{ type: "text", text: "Then its result is produced." },
-							],
-						},
 					}),
 				],
 			},
@@ -254,23 +253,21 @@ test("renderSpecification preserves row-bound outline text placeholders", () => 
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{
+								type: "text",
+								text: {
+									template: "When deploying {version} to {environment}.",
+									parameters: { environment: "production" },
+								},
+							},
+						],
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
-						outline: {
-							content: [
-								{
-									type: "text",
-									text: {
-										template: "When deploying {version} to {environment}.",
-										parameters: { environment: "production" },
-									},
-								},
-							],
-						},
 					}),
 				],
 			},
@@ -290,31 +287,29 @@ test("renderSpecification preserves row-bound placeholders in collective tables"
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{
+								type: "table",
+								table: table({
+									caption: "Results for version",
+									headings: ["Observed version"],
+									rows: [
+										[
+											{
+												template: "Value for {version}",
+												parameters: {},
+											},
+										],
+									],
+								}),
+							},
+						],
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
-						outline: {
-							content: [
-								{
-									type: "table",
-									table: table({
-										caption: "Results for version",
-										headings: ["Observed version"],
-										rows: [
-											[
-												{
-													template: "Value for {version}",
-													parameters: {},
-												},
-											],
-										],
-									}),
-								},
-							],
-						},
 					}),
 				],
 			},
@@ -334,30 +329,28 @@ test("renderSpecification does not use collective table headings to preserve pla
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{
+								type: "table",
+								table: table({
+									headings: ["collective-only"],
+									rows: [
+										[
+											{
+												template: "{collective-only}",
+												parameters: {},
+											},
+										],
+									],
+								}),
+							},
+						],
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
-						outline: {
-							content: [
-								{
-									type: "table",
-									table: table({
-										headings: ["collective-only"],
-										rows: [
-											[
-												{
-													template: "{collective-only}",
-													parameters: {},
-												},
-											],
-										],
-									}),
-								},
-							],
-						},
 					}),
 				],
 			},
@@ -376,23 +369,21 @@ test("renderSpecification does not preserve placeholders for unpublished iterati
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{
+								type: "text",
+								text: {
+									template: "Internal value: {internal}",
+									parameters: {},
+								},
+							},
+						],
+						examplesTable: table({
 							headings: ["Version", unpublished("internal")],
 							rows: [["1.2.3", "secret"]],
 						}),
-						outline: {
-							content: [
-								{
-									type: "text",
-									text: {
-										template: "Internal value: {internal}",
-										parameters: {},
-									},
-								},
-							],
-						},
 					}),
 				],
 			},
@@ -411,9 +402,9 @@ test("renderSpecification does not expand unpublished headings without an outlin
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					standaloneExamplesTable({
 						id: "row-wise",
-						table: table({
+						examplesTable: table({
 							headings: ["Visible", unpublished("{unknown}")],
 							rows: [["shown", "hidden"]],
 						}),
@@ -436,23 +427,21 @@ test("renderSpecification rejects unknown outline placeholders", () => {
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{
+								type: "text",
+								text: {
+									template: "When using {unknown}.",
+									parameters: {},
+								},
+							},
+						],
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
-						outline: {
-							content: [
-								{
-									type: "text",
-									text: {
-										template: "When using {unknown}.",
-										parameters: {},
-									},
-								},
-							],
-						},
 					}),
 				],
 			},
@@ -471,9 +460,21 @@ test("renderSpecification preserves outline content order before the iteration t
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					exampleOutline({
 						id: "row-wise",
-						table: table({
+						content: [
+							{ type: "text", text: "Before the collective table." },
+							{
+								type: "table",
+								table: table({
+									caption: "Shared conditions",
+									headings: ["Condition"],
+									rows: [["The service is available."]],
+								}),
+							},
+							{ type: "text", text: "After the collective table." },
+						],
+						examplesTable: table({
 							caption: "Outcomes",
 							headings: ["Input", "Result"],
 							rows: [
@@ -481,20 +482,6 @@ test("renderSpecification preserves outline content order before the iteration t
 								["two", "second"],
 							],
 						}),
-						outline: {
-							content: [
-								{ type: "text", text: "Before the collective table." },
-								{
-									type: "table",
-									table: table({
-										caption: "Shared conditions",
-										headings: ["Condition"],
-										rows: [["The service is available."]],
-									}),
-								},
-								{ type: "text", text: "After the collective table." },
-							],
-						},
 					}),
 				],
 			},
@@ -514,9 +501,9 @@ test("renderSpecification renders standalone tabular examples with an Examples h
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					standaloneExamplesTable({
 						id: "row-wise",
-						table: table({
+						examplesTable: table({
 							caption: "Outcomes",
 							headings: ["Input", "Result"],
 							rows: [
@@ -562,9 +549,9 @@ test("renderSpecification renders standalone tabular examples without a caption"
 			{
 				definition: "The rule.",
 				examples: [
-					tabularExamples({
+					standaloneExamplesTable({
 						id: "row-wise",
-						table: table({
+						examplesTable: table({
 							headings: ["Input", "Result"],
 							rows: [["one", "first"]],
 						}),

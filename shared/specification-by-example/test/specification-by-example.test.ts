@@ -9,21 +9,23 @@ import {
 	cellAtAnyOf,
 	type Example,
 	type ExampleOutline,
+	exampleOutline,
 	expandText,
 	hasColumn,
-	isTabularExamples,
-	materialiseTabularExamples,
+	isExampleOutline,
+	isStandaloneExamplesTable,
 	type ParameterisedText,
 	type Row,
 	rawCellAt,
 	rawCellAtAnyOf,
 	type Specification,
+	type StandaloneExamplesTable,
 	soleTable,
 	soleText,
+	standaloneExamplesTable,
 	type Table,
 	type Text,
 	table,
-	tabularExamples,
 	unpublished,
 	validateSpecification,
 } from "../src/specification-by-example.ts";
@@ -111,19 +113,16 @@ test("validateSpecification rejects duplicate IDs", () => {
 	);
 });
 
-test("validateSpecification materialises examples and is aliased by materialiseTabularExamples", () => {
-	assert.equal(materialiseTabularExamples, validateSpecification);
-
-	const tabularExample = tabularExamples({
+test("validateSpecification materialises row-generated examples", () => {
+	const tabularExample = standaloneExamplesTable({
 		id: "validated-rows",
-		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
 	});
 	const specification: Specification = {
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [example, tabularExample] }],
 	};
 	const materialised = validateSpecification(specification);
-	assert.deepEqual(materialiseTabularExamples(specification), materialised);
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
@@ -142,12 +141,9 @@ test("validateSpecification materialises examples and is aliased by materialiseT
 	assert.throws(() => validateSpecification(invalidSpecification), {
 		message: "Duplicate example ID: sample",
 	});
-	assert.throws(() => materialiseTabularExamples(invalidSpecification), {
-		message: "Duplicate example ID: sample",
-	});
 });
 
-test("materialiseTabularExamples expands tabular rows while preserving table metadata", () => {
+test("validateSpecification expands tabular rows while preserving table metadata", () => {
 	const associatedData = { source: "shared" };
 	const sourceTable = table({
 		caption: "Version outcomes",
@@ -157,9 +153,9 @@ test("materialiseTabularExamples expands tabular rows while preserving table met
 			["v1.0.1", "case-two", "v1.0.2"],
 		],
 	});
-	const tabularExample = tabularExamples({
+	const tabularExample = standaloneExamplesTable({
 		id: "version-outcomes",
-		table: sourceTable,
+		examplesTable: sourceTable,
 		associatedData,
 	});
 	const specification: Specification = {
@@ -172,7 +168,7 @@ test("materialiseTabularExamples expands tabular rows while preserving table met
 		],
 	};
 
-	const materialised = materialiseTabularExamples(specification);
+	const materialised = validateSpecification(specification);
 
 	assert.deepEqual(
 		materialised.map((item) => item.id),
@@ -206,7 +202,7 @@ test("materialiseTabularExamples expands tabular rows while preserving table met
 	assert.equal(sourceTable.rows.length, 2);
 });
 
-test("materialiseTabularExamples binds published row values throughout an outline", () => {
+test("validateSpecification binds published row values throughout an outline", () => {
 	const outlineText: ParameterisedText = {
 		template: "Apply {increment-name} by {increment}",
 		parameters: { source: "outline" },
@@ -216,16 +212,15 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 		headings: ["Expected increment-name"],
 		rows: [[{ template: "Use {increment}", parameters: {} }]],
 	});
-	const outline: ExampleOutline = {
-		content: [
-			{ type: "text", text: outlineText },
-			{ type: "table", table: outlineTable },
-		],
-	};
+	const outlineContent = [
+		{ type: "text", text: outlineText },
+		{ type: "table", table: outlineTable },
+	] satisfies ExampleOutline["content"];
 	const associatedData = { source: "shared" };
-	const tabularExample = tabularExamples({
+	const outline = exampleOutline({
 		id: "increments",
-		table: table({
+		content: outlineContent,
+		examplesTable: table({
 			headings: ["increment-name", unpublished("internal"), "increment"],
 			rows: [
 				[
@@ -236,13 +231,12 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 				["minor", "case-two", "2"],
 			],
 		}),
-		outline,
 		associatedData,
 	});
 
-	const materialised = materialiseTabularExamples({
+	const materialised = validateSpecification({
 		title: "Specification",
-		rules: [{ definition: "Rule", examples: [tabularExample] }],
+		rules: [{ definition: "Rule", examples: [outline] }],
 	});
 	const [firstExample, secondExample] = materialised;
 	assert.ok(firstExample);
@@ -306,21 +300,19 @@ test("materialiseTabularExamples binds published row values throughout an outlin
 	);
 });
 
-test("materialiseTabularExamples binds a source heading named __proto__", () => {
-	const tabularExample = tabularExamples({
+test("validateSpecification binds a source heading named __proto__", () => {
+	const tabularExample = exampleOutline({
 		id: "proto-heading",
-		table: table({ headings: ["__proto__"], rows: [["available"]] }),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["__proto__"],
-						rows: [[{ template: "{__proto__}", parameters: {} }]],
-					}),
-				},
-			],
-		},
+		content: [
+			{
+				type: "table",
+				table: table({
+					headings: ["__proto__"],
+					rows: [[{ template: "{__proto__}", parameters: {} }]],
+				}),
+			},
+		],
+		examplesTable: table({ headings: ["__proto__"], rows: [["available"]] }),
 	});
 
 	const [materialised] = validateSpecification({
@@ -333,17 +325,17 @@ test("materialiseTabularExamples binds a source heading named __proto__", () => 
 	assert.equal(expandText(outlineTable.rows[0][0].value), "available");
 });
 
-test("materialiseTabularExamples leaves row parameterisation untouched without an outline", () => {
+test("validateSpecification leaves row parameterisation untouched without an outline", () => {
 	const value: ParameterisedText = {
 		template: "{unresolved}",
 		parameters: {},
 	};
-	const tabularExample = tabularExamples({
+	const tabularExample = standaloneExamplesTable({
 		id: "unbound-rows",
-		table: table({ headings: ["Value"], rows: [[value]] }),
+		examplesTable: table({ headings: ["Value"], rows: [[value]] }),
 	});
 
-	const [materialised] = materialiseTabularExamples({
+	const [materialised] = validateSpecification({
 		title: "Specification",
 		rules: [{ definition: "Rule", examples: [tabularExample] }],
 	});
@@ -352,62 +344,58 @@ test("materialiseTabularExamples leaves row parameterisation untouched without a
 	assert.deepEqual(allTables(materialised)[0].rows[0][0].value, value);
 });
 
-test("materialiseTabularExamples reports outline parameter collisions, including unused keys", () => {
-	const tabularExample = tabularExamples({
+test("validateSpecification reports outline parameter collisions, including unused keys", () => {
+	const tabularExample = exampleOutline({
 		id: "colliding-outline",
-		table: table({ headings: ["unused"], rows: [["same value"]] }),
-		outline: {
-			content: [
-				{
-					type: "text",
-					text: {
-						template: "No placeholder",
-						parameters: { unused: "same value" },
-					},
+		content: [
+			{
+				type: "text",
+				text: {
+					template: "No placeholder",
+					parameters: { unused: "same value" },
 				},
-			],
-		},
+			},
+		],
+		examplesTable: table({ headings: ["unused"], rows: [["same value"]] }),
 	});
 
 	assert.throws(
 		() =>
-			materialiseTabularExamples({
+			validateSpecification({
 				title: "Specification",
 				rules: [{ definition: "Rule", examples: [tabularExample] }],
 			}),
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "colliding-outline" source row 1 outline text item 1 has a parameter collision for "unused".',
+				'- Example outline "colliding-outline" source row 1 outline text item 1 has a parameter collision for "unused".',
 			].join("\n"),
 		},
 	);
 });
 
-test("materialiseTabularExamples reports unresolved outline placeholders with row context", () => {
-	const tabularExample = tabularExamples({
+test("validateSpecification reports unresolved outline placeholders with row context", () => {
+	const tabularExample = exampleOutline({
 		id: "unresolved-outline",
-		table: table({ headings: ["increment-name"], rows: [["major"]] }),
-		outline: {
-			content: [
-				{
-					type: "text",
-					text: { template: "Apply {Increment-name}", parameters: {} },
-				},
-			],
-		},
+		content: [
+			{
+				type: "text",
+				text: { template: "Apply {Increment-name}", parameters: {} },
+			},
+		],
+		examplesTable: table({ headings: ["increment-name"], rows: [["major"]] }),
 	});
 
 	assert.throws(
 		() =>
-			materialiseTabularExamples({
+			validateSpecification({
 				title: "Specification",
 				rules: [{ definition: "Rule", examples: [tabularExample] }],
 			}),
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "unresolved-outline" source row 1 outline text item 1 has an unresolved parameter "Increment-name".',
+				'- Example outline "unresolved-outline" source row 1 outline text item 1 has an unresolved parameter "Increment-name".',
 			].join("\n"),
 		},
 	);
@@ -425,25 +413,25 @@ test("an ordinary example with an incidental table property stays ordinary", () 
 		rules: [{ definition: "Rule", examples: [ordinaryExample] }],
 	};
 
-	assert.equal(isTabularExamples(ordinaryExample), false);
+	assert.equal(isExampleOutline(ordinaryExample), false);
+	assert.equal(isStandaloneExamplesTable(ordinaryExample), false);
 	assert.doesNotThrow(() => validateSpecification(specification));
-	assert.equal(materialiseTabularExamples(specification)[0], ordinaryExample);
-	assert.equal(
-		materialiseTabularExamples(specification)[0].content[0].type,
-		"text",
-	);
+	assert.equal(validateSpecification(specification)[0], ordinaryExample);
+	assert.equal(validateSpecification(specification)[0].content[0].type, "text");
 	assert.match(renderSpecification(specification), /Ordinary content/);
 	assert.doesNotMatch(renderSpecification(specification), /top-level/);
 });
 
 test("validateSpecification rejects collisions across explicit and generated IDs", () => {
-	const tabularExample = (id: string): ReturnType<typeof tabularExamples> =>
-		tabularExamples({
+	const tabularExample = (
+		id: string,
+	): ReturnType<typeof standaloneExamplesTable> =>
+		standaloneExamplesTable({
 			id,
-			table: table({ headings: ["Value"], rows: [["one"]] }),
+			examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 		});
 	const assertCollision = (
-		examples: (Example | ReturnType<typeof tabularExamples>)[],
+		examples: (Example | ReturnType<typeof standaloneExamplesTable>)[],
 	): void => {
 		assert.throws(
 			() =>
@@ -471,13 +459,13 @@ test("validateSpecification rejects collisions across explicit and generated IDs
 
 function assertTabularPrefixConflict(specification: Specification): void {
 	assert.throws(() => validateSpecification(specification), {
-		message: /conflicts with tabular examples ID prefix/,
+		message: /conflicts with row-generating example ID prefix/,
 	});
 }
 
 function assertSameRulePrefixConflict(
-	first: Example | ReturnType<typeof tabularExamples>,
-	second: Example | ReturnType<typeof tabularExamples>,
+	first: Example | ReturnType<typeof standaloneExamplesTable>,
+	second: Example | ReturnType<typeof standaloneExamplesTable>,
 ): void {
 	assertTabularPrefixConflict({
 		title: "Specification",
@@ -490,8 +478,8 @@ function assertSameRulePrefixConflict(
 }
 
 function assertAcrossRulesPrefixConflict(
-	first: Example | ReturnType<typeof tabularExamples>,
-	second: Example | ReturnType<typeof tabularExamples>,
+	first: Example | ReturnType<typeof standaloneExamplesTable>,
+	second: Example | ReturnType<typeof standaloneExamplesTable>,
 ): void {
 	assertTabularPrefixConflict({
 		title: "Specification",
@@ -510,17 +498,17 @@ function assertAcrossRulesPrefixConflict(
 }
 
 test("validateSpecification reserves tabular base-ID prefixes", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = standaloneExamplesTable({
 		id: "calculating-next-version",
-		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
 	});
-	const longerTabularExample = tabularExamples({
+	const longerTabularExample = standaloneExamplesTable({
 		id: "calculating-next-version-extra",
-		table: table({ headings: ["Value"], rows: [["one"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 	});
-	const concatenatedTabularExample = tabularExamples({
+	const concatenatedTabularExample = standaloneExamplesTable({
 		id: "calculating-next-versionextra",
-		table: table({ headings: ["Value"], rows: [["one"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 	});
 	const ordinary = (id: string): Example => ({
 		id,
@@ -561,7 +549,7 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 		}),
 	);
 	assert.deepEqual(
-		materialiseTabularExamples({
+		validateSpecification({
 			title: "Specification",
 			rules: [{ definition: "Rule", examples: [tabularExample] }],
 		}).map((item) => item.id),
@@ -572,22 +560,22 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 	);
 });
 
-test("validateSpecification rejects structurally invalid tabular examples", () => {
-	const invalidTabularExamples = tabularExamples({
+test("validateSpecification rejects structurally invalid standalone examples tables", () => {
+	const invalidExamplesTable = standaloneExamplesTable({
 		id: "invalid",
-		table: table({ headings: ["Heading"], rows: [["value"]] }),
+		examplesTable: table({ headings: ["Heading"], rows: [["value"]] }),
 	});
-	Reflect.set(invalidTabularExamples, "table", { rows: [] });
+	Reflect.set(invalidExamplesTable, "examplesTable", { rows: [] });
 
 	assert.throws(
 		() =>
 			validateSpecification({
 				title: "Specification",
-				rules: [{ definition: "Rule", examples: [invalidTabularExamples] }],
+				rules: [{ definition: "Rule", examples: [invalidExamplesTable] }],
 			}),
 		{
 			message:
-				'Tabular examples "invalid" must contain a table with at least one row.',
+				'Standalone examples table "invalid" must contain a table with at least one row.',
 		},
 	);
 });
@@ -630,9 +618,9 @@ test("validateSpecification validates ordinary headings and collects duplicates"
 });
 
 test("validateSpecification checks source iteration headings, including unpublished ones", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = standaloneExamplesTable({
 		id: "source-headings",
-		table: table({
+		examplesTable: table({
 			headings: ["Value", unpublished("Internal"), unpublished("VALUE")],
 			rows: [
 				["one", "two", "three"],
@@ -650,30 +638,28 @@ test("validateSpecification checks source iteration headings, including unpublis
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "source-headings" source iteration table has duplicate heading "VALUE" at positions 1 and 3.',
+				'- Standalone examples table "source-headings" source iteration table has duplicate heading "VALUE" at positions 1 and 3.',
 			].join("\n"),
 		},
 	);
 });
 
 test("validateSpecification checks static outline headings for each source row", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = exampleOutline({
 		id: "bound-headings",
-		table: table({
+		content: [
+			{
+				type: "table",
+				table: table({
+					headings: ["Expected", "expected"],
+					rows: [["one", "two"]],
+				}),
+			},
+		],
+		examplesTable: table({
 			headings: ["kind"],
 			rows: [["major"], ["minor"]],
 		}),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Expected", "expected"],
-						rows: [["one", "two"]],
-					}),
-				},
-			],
-		},
 	});
 
 	assert.throws(
@@ -685,39 +671,37 @@ test("validateSpecification checks static outline headings for each source row",
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "bound-headings" source row 1 outline table 1 has duplicate heading "expected" at positions 1 and 2.',
-				'- Tabular examples "bound-headings" source row 2 outline table 1 has duplicate heading "expected" at positions 1 and 2.',
+				'- Example outline "bound-headings" source row 1 outline table 1 has duplicate heading "expected" at positions 1 and 2.',
+				'- Example outline "bound-headings" source row 2 outline table 1 has duplicate heading "expected" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
 });
 
 test("validateSpecification checks safe outline headings after other outline bindings fail", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = exampleOutline({
 		id: "independent-outline-headings",
-		table: table({ headings: ["kind"], rows: [["major"]] }),
-		outline: {
-			content: [
-				{
-					type: "text",
-					text: { template: "Text {missing-text}", parameters: {} },
-				},
-				{
-					type: "table",
-					table: table({
-						headings: ["Name", "name"],
-						rows: [["one", "two"]],
-					}),
-				},
-				{
-					type: "table",
-					table: table({
-						headings: ["Result", "result"],
-						rows: [["one", "two"]],
-					}),
-				},
-			],
-		},
+		content: [
+			{
+				type: "text",
+				text: { template: "Text {missing-text}", parameters: {} },
+			},
+			{
+				type: "table",
+				table: table({
+					headings: ["Name", "name"],
+					rows: [["one", "two"]],
+				}),
+			},
+			{
+				type: "table",
+				table: table({
+					headings: ["Result", "result"],
+					rows: [["one", "two"]],
+				}),
+			},
+		],
+		examplesTable: table({ headings: ["kind"], rows: [["major"]] }),
 	});
 
 	assert.throws(
@@ -729,18 +713,27 @@ test("validateSpecification checks safe outline headings after other outline bin
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "independent-outline-headings" source row 1 outline text item 1 has an unresolved parameter "missing-text".',
-				'- Tabular examples "independent-outline-headings" source row 1 outline table 1 has duplicate heading "name" at positions 1 and 2.',
-				'- Tabular examples "independent-outline-headings" source row 1 outline table 2 has duplicate heading "result" at positions 1 and 2.',
+				'- Example outline "independent-outline-headings" source row 1 outline text item 1 has an unresolved parameter "missing-text".',
+				'- Example outline "independent-outline-headings" source row 1 outline table 1 has duplicate heading "name" at positions 1 and 2.',
+				'- Example outline "independent-outline-headings" source row 1 outline table 2 has duplicate heading "result" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
 });
 
 test("duplicate source headings do not suppress source cell binding errors", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = exampleOutline({
 		id: "invalid-published-headings",
-		table: table({
+		content: [
+			{
+				type: "table",
+				table: table({
+					headings: ["Name", "name"],
+					rows: [["one", "two"]],
+				}),
+			},
+		],
+		examplesTable: table({
 			headings: ["Value", "value"],
 			rows: [
 				[
@@ -750,17 +743,6 @@ test("duplicate source headings do not suppress source cell binding errors", () 
 				["first", "second"],
 			],
 		}),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Name", "name"],
-						rows: [["one", "two"]],
-					}),
-				},
-			],
-		},
 	});
 
 	assert.throws(
@@ -772,36 +754,34 @@ test("duplicate source headings do not suppress source cell binding errors", () 
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "invalid-published-headings" source iteration table has duplicate heading "value" at positions 1 and 2.',
-				'- Tabular examples "invalid-published-headings" source row 1 column 1 has an unresolved parameter "missing-first".',
-				'- Tabular examples "invalid-published-headings" source row 1 column 2 has an unresolved parameter "missing-second".',
+				'- Example outline "invalid-published-headings" source iteration table has duplicate heading "value" at positions 1 and 2.',
+				'- Example outline "invalid-published-headings" source row 1 column 1 has an unresolved parameter "missing-first".',
+				'- Example outline "invalid-published-headings" source row 1 column 2 has an unresolved parameter "missing-second".',
 			].join("\n"),
 		},
 	);
 });
 
 test("outline parameter collisions do not suppress independent duplicate headings", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = exampleOutline({
 		id: "proto-collision-and-duplicate-headings",
-		table: table({ headings: ["__proto__"], rows: [["available"]] }),
-		outline: {
-			content: [
-				{
-					type: "text",
-					text: {
-						template: "Text",
-						parameters: Object.fromEntries([["__proto__", "existing"]]),
-					},
+		content: [
+			{
+				type: "text",
+				text: {
+					template: "Text",
+					parameters: Object.fromEntries([["__proto__", "existing"]]),
 				},
-				{
-					type: "table",
-					table: table({
-						headings: ["Name", "name"],
-						rows: [["one", "two"]],
-					}),
-				},
-			],
-		},
+			},
+			{
+				type: "table",
+				table: table({
+					headings: ["Name", "name"],
+					rows: [["one", "two"]],
+				}),
+			},
+		],
+		examplesTable: table({ headings: ["__proto__"], rows: [["available"]] }),
 	});
 
 	assert.throws(
@@ -813,30 +793,26 @@ test("outline parameter collisions do not suppress independent duplicate heading
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline text item 1 has a parameter collision for "__proto__".',
-				'- Tabular examples "proto-collision-and-duplicate-headings" source row 1 outline table 1 has duplicate heading "name" at positions 1 and 2.',
+				'- Example outline "proto-collision-and-duplicate-headings" source row 1 outline text item 1 has a parameter collision for "__proto__".',
+				'- Example outline "proto-collision-and-duplicate-headings" source row 1 outline table 1 has duplicate heading "name" at positions 1 and 2.',
 			].join("\n"),
 		},
 	);
 });
 
 test("outline cell binding errors do not suppress independent duplicate headings", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = exampleOutline({
 		id: "outline-cell-and-duplicate-headings",
-		table: table({ headings: ["kind"], rows: [["major"]] }),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Expected MAJOR", "expected MAJOR"],
-						rows: [
-							[{ template: "{missing-cell}", parameters: {} }, "available"],
-						],
-					}),
-				},
-			],
-		},
+		content: [
+			{
+				type: "table",
+				table: table({
+					headings: ["Expected MAJOR", "expected MAJOR"],
+					rows: [[{ template: "{missing-cell}", parameters: {} }, "available"]],
+				}),
+			},
+		],
+		examplesTable: table({ headings: ["kind"], rows: [["major"]] }),
 	});
 
 	assert.throws(
@@ -848,17 +824,26 @@ test("outline cell binding errors do not suppress independent duplicate headings
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 has duplicate heading "expected MAJOR" at positions 1 and 2.',
-				'- Tabular examples "outline-cell-and-duplicate-headings" source row 1 outline table 1 source row 1 column 1 has an unresolved parameter "missing-cell".',
+				'- Example outline "outline-cell-and-duplicate-headings" source row 1 outline table 1 has duplicate heading "expected MAJOR" at positions 1 and 2.',
+				'- Example outline "outline-cell-and-duplicate-headings" source row 1 outline table 1 source row 1 column 1 has an unresolved parameter "missing-cell".',
 			].join("\n"),
 		},
 	);
 });
 
 test("failed source rows skip their outline checks while later rows are validated", () => {
-	const tabularExample = tabularExamples({
+	const tabularExample = exampleOutline({
 		id: "row-binding-failures",
-		table: table({
+		content: [
+			{
+				type: "table",
+				table: table({
+					headings: ["Kind", "Other", "Literal", "LITERAL"],
+					rows: [["one", "two", "three", "four"]],
+				}),
+			},
+		],
+		examplesTable: table({
 			headings: ["kind", "other"],
 			rows: [
 				[
@@ -868,17 +853,6 @@ test("failed source rows skip their outline checks while later rows are validate
 				["available", "available"],
 			],
 		}),
-		outline: {
-			content: [
-				{
-					type: "table",
-					table: table({
-						headings: ["Kind", "Other", "Literal", "LITERAL"],
-						rows: [["one", "two", "three", "four"]],
-					}),
-				},
-			],
-		},
 	});
 
 	assert.throws(
@@ -890,9 +864,9 @@ test("failed source rows skip their outline checks while later rows are validate
 		{
 			message: [
 				"Specification validation failed:",
-				'- Tabular examples "row-binding-failures" source row 1 column 1 has an unresolved parameter "missing-value".',
-				'- Tabular examples "row-binding-failures" source row 1 column 2 has an unresolved parameter "missing-other".',
-				'- Tabular examples "row-binding-failures" source row 2 outline table 1 has duplicate heading "LITERAL" at positions 3 and 4.',
+				'- Example outline "row-binding-failures" source row 1 column 1 has an unresolved parameter "missing-value".',
+				'- Example outline "row-binding-failures" source row 1 column 2 has an unresolved parameter "missing-other".',
+				'- Example outline "row-binding-failures" source row 2 outline table 1 has duplicate heading "LITERAL" at positions 3 and 4.',
 			].join("\n"),
 		},
 	);
@@ -1150,53 +1124,94 @@ test("Table requires factory construction and is readonly", () => {
 	void verifyReadonlyTypes;
 });
 
-test("tabularExamples retains an ordered mixed-content outline", () => {
+test("exampleOutline retains ordered content and owns its iteration table", () => {
 	const iterationTable = table({
 		headings: ["Input"],
 		rows: [["row value"]],
 	});
-	const outline: ExampleOutline = {
-		content: [
-			{
-				type: "text",
-				text: {
-					template: "A {value}",
-					parameters: { value: "parameterised" },
-				},
+	const content = [
+		{
+			type: "text",
+			text: {
+				template: "A {value}",
+				parameters: { value: "parameterised" },
 			},
-			{
-				type: "table",
-				table: table({
-					caption: "Collective values",
-					headings: ["Heading"],
-					rows: [["outline value"]],
-				}),
-			},
-			{ type: "text", text: "Final text" },
-		],
-	};
+		},
+		{
+			type: "table",
+			table: table({
+				caption: "Collective values",
+				headings: ["Heading"],
+				rows: [["outline value"]],
+			}),
+		},
+		{ type: "text", text: "Final text" },
+	] satisfies ExampleOutline["content"];
 	const associatedData = { source: "shared" };
 
-	const result = tabularExamples({
+	const result = exampleOutline({
 		id: "tabular-example",
-		table: iterationTable,
-		outline,
+		content,
+		examplesTable: iterationTable,
 		associatedData,
 	});
 
-	assert.equal(result.outline, outline);
-	assert.equal(result.table, iterationTable);
+	assert.equal(isExampleOutline(result), true);
+	assert.equal(isStandaloneExamplesTable(result), false);
+	assert.deepEqual(result.content, content);
+	assert.equal(result.examplesTable, iterationTable);
 	assert.equal(result.associatedData, associatedData);
-	assert.deepEqual(result.outline?.content, outline.content);
 });
 
-test("tabularExamples can be constructed without an outline", () => {
-	const result = tabularExamples({
+test("standaloneExamplesTable directly owns its row-generating table", () => {
+	const result = standaloneExamplesTable({
 		id: "tabular-example",
-		table: table({ headings: ["Input"], rows: [["row value"]] }),
+		examplesTable: table({ headings: ["Input"], rows: [["row value"]] }),
 	});
 
-	assert.equal("outline" in result, false);
+	assert.equal(isExampleOutline(result), false);
+	assert.equal(isStandaloneExamplesTable(result), true);
+	assert.equal(result.examplesTable.rows[0][0].value, "row value");
+});
+
+test("standaloneExamplesTable does not retain an outline brand", () => {
+	const outline = exampleOutline({
+		id: "outline",
+		content: [{ type: "text", text: "Shared content" }],
+		examplesTable: table({ headings: ["Input"], rows: [["row value"]] }),
+	});
+
+	// @ts-expect-error An outline cannot be used as standalone-table input.
+	const result = standaloneExamplesTable(outline);
+
+	assert.equal(isExampleOutline(result), false);
+	assert.equal(isStandaloneExamplesTable(result), true);
+	assert.equal("content" in result, false);
+	assert.equal(result.id, outline.id);
+	assert.equal(result.examplesTable, outline.examplesTable);
+});
+
+test("row-generating constructs cannot be used as ordinary examples", () => {
+	const verifyConstructTypes = (
+		example: Example,
+		outline: ExampleOutline,
+		examplesTable: StandaloneExamplesTable,
+	): void => {
+		const ordinary: Example = example;
+		void ordinary;
+
+		// @ts-expect-error Outlines must be materialised before execution.
+		const outlineAsExample: Example = outline;
+		// @ts-expect-error Standalone tables must be materialised before execution.
+		const tableAsExample: Example = examplesTable;
+		// @ts-expect-error Helpers for executable examples reject outlines.
+		soleTable(outline);
+		// @ts-expect-error Helpers for executable examples reject standalone tables.
+		soleTable(examplesTable);
+		void outlineAsExample;
+		void tableAsExample;
+	};
+	void verifyConstructTypes;
 });
 
 test("ParameterisedText properties and parameters are readonly", () => {
@@ -1216,7 +1231,13 @@ test("ExampleOutline content property is readonly", () => {
 		// @ts-expect-error Example outline content is readonly.
 		outline.content = [{ type: "text", text: "changed" }];
 	};
-	void verifyReadonlyTypes;
+	verifyReadonlyTypes(
+		exampleOutline({
+			id: "readonly-outline",
+			content: [{ type: "text", text: "content" }],
+			examplesTable: table({ headings: ["Input"], rows: [["value"]] }),
+		}),
+	);
 });
 
 test("cellAt looks up an exact heading and expands the value", () => {
