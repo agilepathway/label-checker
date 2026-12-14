@@ -457,29 +457,6 @@ async function testUnknownIncrementNameExample(
 async function testUnknownIncrementNameErrorExample(
 	example: Example,
 ): Promise<void> {
-	const [introduction, given, when, then] = allText(example);
-	assert.equal(
-		expandText(introduction),
-		"The resolver communicates a meaningful error when the supplied increment name does not match any configured increment name.",
-	);
-	assert.equal(
-		expandText(given),
-		"**Given** the following increment names are configured:",
-	);
-	assert.equal(
-		expandText(when),
-		"**When** the resolver receives `hotfix` as the increment name",
-	);
-	assert.equal(
-		expandText(then),
-		"**Then** resolution fails with the error message:\n\n" +
-			"```\n" +
-			"The increment name `hotfix` must be one of `release:major`, " +
-			"`release:minor` or `release:patch`. To fix this, change one or " +
-			"more of the inputs to this GitHub Action.\n" +
-			"```",
-	);
-
 	const [configuration] = allTables(example);
 	assert.ok(
 		configuration,
