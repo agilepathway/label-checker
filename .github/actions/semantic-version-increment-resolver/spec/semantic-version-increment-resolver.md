@@ -10,78 +10,18 @@ The resolver provides default input increment names `release:major`, `release:mi
 
 ## Rule
 
-The three specified increment names must be distinct, regardless of case.
+Each increment name has a default, or the name can be specified by the consumer.
 
 ### Examples
 
-| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
-|---|---|---|---|
-| release:major | release:minor | release:patch | Yes |
-| release:major | release:major | release:patch | No |
-| major-version | minor-version | patch-version | Yes |
-| major-version | major-version | patch-version | No |
-| major | minor | patch | Yes |
-| breaking-change | new-feature | bug-fix | Yes |
-| breaking-change | new-feature | new-feature | No |
-| same-name | same-name | same-name | No |
-
-### Examples
-
-Names that differ only by case are considered identical.
-
-| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
-|---|---|---|---|
-| release:major | Release:Major | release:patch | No |
-| release:major | release:minor | PATCH | Yes |
-
-### Example
-
-The resolver communicates a meaningful error when configured increment names are not distinct.
-
-**Given** there are two identical increment names configured:
-
-| Input | Configured name |
-|---|---|
-| major-increment-name | release:major |
-| minor-increment-name | release:major |
-| patch-increment-name | release:patch |
-
-**When** the resolver runs
-
-**Then** resolution fails with the error message:
-
-```
-The specified increment names must be distinct from each other.
-```
-
----
-
-## Rule
-
-Increment names must not be empty or contain only whitespace.
-
-### Example Outline
-
-**Given** the {input-name} input is {scenario}
-
-**When** the resolver runs
-
-**Then** resolution fails with the error message:
-
-```Input `{input-name}` must not be empty or contain only whitespace.```
-
-#### Examples
-
-| scenario | input-name |
-|---|---|
-| empty | major-increment-name |
-| empty | minor-increment-name |
-| empty | patch-increment-name |
-| empty | increment-name |
-| whitespace-only | major-increment-name |
-| whitespace-only | minor-increment-name |
-| whitespace-only | patch-increment-name |
-| whitespace-only | increment-name |
+| Default major name | Default minor name | Default patch name | Configured major name | Configured minor name | Configured patch name |
+|---|---|---|---|---|---|
+|  |  |  | release:major | release:minor | release:patch |
+| major-version | minor-version | patch-version | major-version | minor-version | patch-version |
+| major-version |  |  | major-version | release:minor | release:patch |
+|  | new-feature |  | release:major | new-feature | release:patch |
+|  |  | bug-fix | release:major | release:minor | bug-fix |
+| breaking-change | new-feature | bug-fix | breaking-change | new-feature | bug-fix |
 
 ---
 
@@ -110,6 +50,28 @@ The resolver receives one of the three specified semantic version increment name
 | release:major | major |
 | release:minor | minor |
 | release:patch | patch |
+
+---
+
+## Rule
+
+The resolver matches increment names without regard to case.
+
+### Example Outline
+
+**Given** the configured `major-increment-name` is `release:major`
+
+**When** the resolver receives `{increment-name}`
+
+**Then** it resolves `{increment-name}` to `major`
+
+#### Examples
+
+| increment-name |
+|---|
+| release:major |
+| Release:Major |
+| RELEASE:MAJOR |
 
 ---
 
@@ -163,39 +125,77 @@ The increment name `hotfix` must be one of `release:major`, `release:minor` or `
 
 ## Rule
 
-The resolver matches increment names without regard to case.
+Increment names must not be empty or contain only whitespace.
 
 ### Example Outline
 
-**Given** the configured `major-increment-name` is `release:major`
+**Given** the {input-name} input is {scenario}
 
-**When** the resolver receives `{increment-name}`
+**When** the resolver runs
 
-**Then** it resolves `{increment-name}` to `major`
+**Then** resolution fails with the error message:
+
+```Input `{input-name}` must not be empty or contain only whitespace.```
 
 #### Examples
 
-| increment-name |
-|---|
-| release:major |
-| Release:Major |
-| RELEASE:MAJOR |
+| scenario | input-name |
+|---|---|
+| empty | major-increment-name |
+| empty | minor-increment-name |
+| empty | patch-increment-name |
+| empty | increment-name |
+| whitespace-only | major-increment-name |
+| whitespace-only | minor-increment-name |
+| whitespace-only | patch-increment-name |
+| whitespace-only | increment-name |
 
 ---
 
 ## Rule
 
-Each increment name has a default, or the name can be specified by the consumer.
+The three specified increment names must be distinct, regardless of case.
 
 ### Examples
 
-| Default major name | Default minor name | Default patch name | Configured major name | Configured minor name | Configured patch name |
-|---|---|---|---|---|---|
-|  |  |  | release:major | release:minor | release:patch |
-| major-version | minor-version | patch-version | major-version | minor-version | patch-version |
-| major-version |  |  | major-version | release:minor | release:patch |
-|  | new-feature |  | release:major | new-feature | release:patch |
-|  |  | bug-fix | release:major | release:minor | bug-fix |
-| breaking-change | new-feature | bug-fix | breaking-change | new-feature | bug-fix |
+| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
+|---|---|---|---|
+| release:major | release:minor | release:patch | Yes |
+| release:major | release:major | release:patch | No |
+| major-version | minor-version | patch-version | Yes |
+| major-version | major-version | patch-version | No |
+| major | minor | patch | Yes |
+| breaking-change | new-feature | bug-fix | Yes |
+| breaking-change | new-feature | new-feature | No |
+| same-name | same-name | same-name | No |
+
+### Examples
+
+Names that differ only by case are considered identical.
+
+| major-increment-name | minor-increment-name | patch-increment-name | Valid? |
+|---|---|---|---|
+| release:major | Release:Major | release:patch | No |
+| release:major | release:minor | PATCH | Yes |
+
+### Example
+
+The resolver communicates a meaningful error when configured increment names are not distinct.
+
+**Given** there are two identical increment names configured:
+
+| Input | Configured name |
+|---|---|
+| major-increment-name | release:major |
+| minor-increment-name | release:major |
+| patch-increment-name | release:patch |
+
+**When** the resolver runs
+
+**Then** resolution fails with the error message:
+
+```
+The specified increment names must be distinct from each other.
+```
 
 ---
