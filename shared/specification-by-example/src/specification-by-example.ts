@@ -67,14 +67,14 @@ export type ExampleOutline = {
 	readonly [rowGeneratingExampleBrand]: true;
 	id: string;
 	readonly content: NonEmptyArray<ContentItem>;
-	table: Table;
+	examplesTable: Table;
 	associatedData?: Record<string, unknown>;
 };
 
 export type ExampleOutlineInput = {
 	id: string;
 	content: NonEmptyArray<ContentItem>;
-	table: Table;
+	examplesTable: Table;
 	associatedData?: Record<string, unknown>;
 };
 
@@ -82,7 +82,7 @@ export function exampleOutline(input: ExampleOutlineInput): ExampleOutline {
 	return {
 		id: input.id,
 		content: input.content,
-		table: input.table,
+		examplesTable: input.examplesTable,
 		...(input.associatedData === undefined
 			? {}
 			: { associatedData: input.associatedData }),
@@ -95,13 +95,13 @@ export type StandaloneExamplesTable = {
 	readonly [standaloneExamplesTableBrand]: true;
 	readonly [rowGeneratingExampleBrand]: true;
 	id: string;
-	table: Table;
+	examplesTable: Table;
 	associatedData?: Record<string, unknown>;
 };
 
 export type StandaloneExamplesTableInput = {
 	id: string;
-	table: Table;
+	examplesTable: Table;
 	associatedData?: Record<string, unknown>;
 	content?: never;
 };
@@ -111,7 +111,7 @@ export function standaloneExamplesTable(
 ): StandaloneExamplesTable {
 	return {
 		id: input.id,
-		table: input.table,
+		examplesTable: input.examplesTable,
 		...(input.associatedData === undefined
 			? {}
 			: { associatedData: input.associatedData }),
@@ -319,7 +319,7 @@ function rowGeneratingDescription(example: RowGeneratingExample): string {
 function assertValidRowGeneratingExample(
 	examples: RowGeneratingExample,
 ): readonly Row[] {
-	const rows = examples.table.rows;
+	const rows = examples.examplesTable.rows;
 	if (rows.length === 0) {
 		throw new Error(
 			`${rowGeneratingDescription(examples)} must contain a table with at least one row.`,
@@ -417,7 +417,7 @@ function materialiseAndValidateRowGeneratingExample(
 	example: RowGeneratingExample,
 	failures: string[],
 ): Example[] {
-	const [headingRow] = example.table.rows;
+	const [headingRow] = example.examplesTable.rows;
 	if (headingRow === undefined) {
 		return [];
 	}
@@ -432,7 +432,7 @@ function materialiseAndValidateRowGeneratingExample(
 		context,
 		failures,
 	);
-	return example.table.rows.flatMap((row, rowIndex) =>
+	return example.examplesTable.rows.flatMap((row, rowIndex) =>
 		materialiseSourceRow(example, headingRow, columns, row, rowIndex, failures),
 	);
 }
@@ -680,9 +680,9 @@ function materialiseRow(
 	const iterationTable: ContentItem = {
 		type: "table",
 		table: table({
-			...(examples.table.caption === undefined
+			...(examples.examplesTable.caption === undefined
 				? {}
-				: { caption: examples.table.caption }),
+				: { caption: examples.examplesTable.caption }),
 			headings: headingRow.map((cell) =>
 				cell.heading.published === false
 					? unpublished(cell.heading.name)

@@ -227,7 +227,7 @@ test("renderSpecification renders tabular examples with outline text", () => {
 							{ type: "text", text: "When an input is processed." },
 							{ type: "text", text: "Then its result is produced." },
 						],
-						table: table({
+						examplesTable: table({
 							headings: ["Input", "Result"],
 							rows: [
 								["one", "first"],
@@ -264,7 +264,7 @@ test("renderSpecification preserves row-bound outline text placeholders", () => 
 								},
 							},
 						],
-						table: table({
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
@@ -306,7 +306,7 @@ test("renderSpecification preserves row-bound placeholders in collective tables"
 								}),
 							},
 						],
-						table: table({
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
@@ -347,7 +347,7 @@ test("renderSpecification does not use collective table headings to preserve pla
 								}),
 							},
 						],
-						table: table({
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
@@ -380,7 +380,7 @@ test("renderSpecification does not preserve placeholders for unpublished iterati
 								},
 							},
 						],
-						table: table({
+						examplesTable: table({
 							headings: ["Version", unpublished("internal")],
 							rows: [["1.2.3", "secret"]],
 						}),
@@ -404,7 +404,7 @@ test("renderSpecification does not expand unpublished headings without an outlin
 				examples: [
 					standaloneExamplesTable({
 						id: "row-wise",
-						table: table({
+						examplesTable: table({
 							headings: ["Visible", unpublished("{unknown}")],
 							rows: [["shown", "hidden"]],
 						}),
@@ -438,7 +438,7 @@ test("renderSpecification rejects unknown outline placeholders", () => {
 								},
 							},
 						],
-						table: table({
+						examplesTable: table({
 							headings: ["version"],
 							rows: [["1.2.3"]],
 						}),
@@ -474,7 +474,7 @@ test("renderSpecification preserves outline content order before the iteration t
 							},
 							{ type: "text", text: "After the collective table." },
 						],
-						table: table({
+						examplesTable: table({
 							caption: "Outcomes",
 							headings: ["Input", "Result"],
 							rows: [
@@ -503,7 +503,7 @@ test("renderSpecification renders standalone tabular examples with an Examples h
 				examples: [
 					standaloneExamplesTable({
 						id: "row-wise",
-						table: table({
+						examplesTable: table({
 							caption: "Outcomes",
 							headings: ["Input", "Result"],
 							rows: [
@@ -551,7 +551,7 @@ test("renderSpecification renders standalone tabular examples without a caption"
 				examples: [
 					standaloneExamplesTable({
 						id: "row-wise",
-						table: table({
+						examplesTable: table({
 							headings: ["Input", "Result"],
 							rows: [["one", "first"]],
 						}),

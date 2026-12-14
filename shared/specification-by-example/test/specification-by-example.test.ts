@@ -116,7 +116,7 @@ test("validateSpecification rejects duplicate IDs", () => {
 test("validateSpecification materialises row-generated examples", () => {
 	const tabularExample = standaloneExamplesTable({
 		id: "validated-rows",
-		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
 	});
 	const specification: Specification = {
 		title: "Specification",
@@ -155,7 +155,7 @@ test("validateSpecification expands tabular rows while preserving table metadata
 	});
 	const tabularExample = standaloneExamplesTable({
 		id: "version-outcomes",
-		table: sourceTable,
+		examplesTable: sourceTable,
 		associatedData,
 	});
 	const specification: Specification = {
@@ -220,7 +220,7 @@ test("validateSpecification binds published row values throughout an outline", (
 	const outline = exampleOutline({
 		id: "increments",
 		content: outlineContent,
-		table: table({
+		examplesTable: table({
 			headings: ["increment-name", unpublished("internal"), "increment"],
 			rows: [
 				[
@@ -312,7 +312,7 @@ test("validateSpecification binds a source heading named __proto__", () => {
 				}),
 			},
 		],
-		table: table({ headings: ["__proto__"], rows: [["available"]] }),
+		examplesTable: table({ headings: ["__proto__"], rows: [["available"]] }),
 	});
 
 	const [materialised] = validateSpecification({
@@ -332,7 +332,7 @@ test("validateSpecification leaves row parameterisation untouched without an out
 	};
 	const tabularExample = standaloneExamplesTable({
 		id: "unbound-rows",
-		table: table({ headings: ["Value"], rows: [[value]] }),
+		examplesTable: table({ headings: ["Value"], rows: [[value]] }),
 	});
 
 	const [materialised] = validateSpecification({
@@ -356,7 +356,7 @@ test("validateSpecification reports outline parameter collisions, including unus
 				},
 			},
 		],
-		table: table({ headings: ["unused"], rows: [["same value"]] }),
+		examplesTable: table({ headings: ["unused"], rows: [["same value"]] }),
 	});
 
 	assert.throws(
@@ -383,7 +383,7 @@ test("validateSpecification reports unresolved outline placeholders with row con
 				text: { template: "Apply {Increment-name}", parameters: {} },
 			},
 		],
-		table: table({ headings: ["increment-name"], rows: [["major"]] }),
+		examplesTable: table({ headings: ["increment-name"], rows: [["major"]] }),
 	});
 
 	assert.throws(
@@ -428,7 +428,7 @@ test("validateSpecification rejects collisions across explicit and generated IDs
 	): ReturnType<typeof standaloneExamplesTable> =>
 		standaloneExamplesTable({
 			id,
-			table: table({ headings: ["Value"], rows: [["one"]] }),
+			examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 		});
 	const assertCollision = (
 		examples: (Example | ReturnType<typeof standaloneExamplesTable>)[],
@@ -500,15 +500,15 @@ function assertAcrossRulesPrefixConflict(
 test("validateSpecification reserves tabular base-ID prefixes", () => {
 	const tabularExample = standaloneExamplesTable({
 		id: "calculating-next-version",
-		table: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"], ["two"]] }),
 	});
 	const longerTabularExample = standaloneExamplesTable({
 		id: "calculating-next-version-extra",
-		table: table({ headings: ["Value"], rows: [["one"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 	});
 	const concatenatedTabularExample = standaloneExamplesTable({
 		id: "calculating-next-versionextra",
-		table: table({ headings: ["Value"], rows: [["one"]] }),
+		examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 	});
 	const ordinary = (id: string): Example => ({
 		id,
@@ -563,9 +563,9 @@ test("validateSpecification reserves tabular base-ID prefixes", () => {
 test("validateSpecification rejects structurally invalid standalone examples tables", () => {
 	const invalidExamplesTable = standaloneExamplesTable({
 		id: "invalid",
-		table: table({ headings: ["Heading"], rows: [["value"]] }),
+		examplesTable: table({ headings: ["Heading"], rows: [["value"]] }),
 	});
-	Reflect.set(invalidExamplesTable, "table", { rows: [] });
+	Reflect.set(invalidExamplesTable, "examplesTable", { rows: [] });
 
 	assert.throws(
 		() =>
@@ -620,7 +620,7 @@ test("validateSpecification validates ordinary headings and collects duplicates"
 test("validateSpecification checks source iteration headings, including unpublished ones", () => {
 	const tabularExample = standaloneExamplesTable({
 		id: "source-headings",
-		table: table({
+		examplesTable: table({
 			headings: ["Value", unpublished("Internal"), unpublished("VALUE")],
 			rows: [
 				["one", "two", "three"],
@@ -656,7 +656,7 @@ test("validateSpecification checks static outline headings for each source row",
 				}),
 			},
 		],
-		table: table({
+		examplesTable: table({
 			headings: ["kind"],
 			rows: [["major"], ["minor"]],
 		}),
@@ -701,7 +701,7 @@ test("validateSpecification checks safe outline headings after other outline bin
 				}),
 			},
 		],
-		table: table({ headings: ["kind"], rows: [["major"]] }),
+		examplesTable: table({ headings: ["kind"], rows: [["major"]] }),
 	});
 
 	assert.throws(
@@ -733,7 +733,7 @@ test("duplicate source headings do not suppress source cell binding errors", () 
 				}),
 			},
 		],
-		table: table({
+		examplesTable: table({
 			headings: ["Value", "value"],
 			rows: [
 				[
@@ -781,7 +781,7 @@ test("outline parameter collisions do not suppress independent duplicate heading
 				}),
 			},
 		],
-		table: table({ headings: ["__proto__"], rows: [["available"]] }),
+		examplesTable: table({ headings: ["__proto__"], rows: [["available"]] }),
 	});
 
 	assert.throws(
@@ -812,7 +812,7 @@ test("outline cell binding errors do not suppress independent duplicate headings
 				}),
 			},
 		],
-		table: table({ headings: ["kind"], rows: [["major"]] }),
+		examplesTable: table({ headings: ["kind"], rows: [["major"]] }),
 	});
 
 	assert.throws(
@@ -843,7 +843,7 @@ test("failed source rows skip their outline checks while later rows are validate
 				}),
 			},
 		],
-		table: table({
+		examplesTable: table({
 			headings: ["kind", "other"],
 			rows: [
 				[
@@ -1152,33 +1152,33 @@ test("exampleOutline retains ordered content and owns its iteration table", () =
 	const result = exampleOutline({
 		id: "tabular-example",
 		content,
-		table: iterationTable,
+		examplesTable: iterationTable,
 		associatedData,
 	});
 
 	assert.equal(isExampleOutline(result), true);
 	assert.equal(isStandaloneExamplesTable(result), false);
 	assert.deepEqual(result.content, content);
-	assert.equal(result.table, iterationTable);
+	assert.equal(result.examplesTable, iterationTable);
 	assert.equal(result.associatedData, associatedData);
 });
 
 test("standaloneExamplesTable directly owns its row-generating table", () => {
 	const result = standaloneExamplesTable({
 		id: "tabular-example",
-		table: table({ headings: ["Input"], rows: [["row value"]] }),
+		examplesTable: table({ headings: ["Input"], rows: [["row value"]] }),
 	});
 
 	assert.equal(isExampleOutline(result), false);
 	assert.equal(isStandaloneExamplesTable(result), true);
-	assert.equal(result.table.rows[0][0].value, "row value");
+	assert.equal(result.examplesTable.rows[0][0].value, "row value");
 });
 
 test("standaloneExamplesTable does not retain an outline brand", () => {
 	const outline = exampleOutline({
 		id: "outline",
 		content: [{ type: "text", text: "Shared content" }],
-		table: table({ headings: ["Input"], rows: [["row value"]] }),
+		examplesTable: table({ headings: ["Input"], rows: [["row value"]] }),
 	});
 
 	// @ts-expect-error An outline cannot be used as standalone-table input.
@@ -1188,7 +1188,7 @@ test("standaloneExamplesTable does not retain an outline brand", () => {
 	assert.equal(isStandaloneExamplesTable(result), true);
 	assert.equal("content" in result, false);
 	assert.equal(result.id, outline.id);
-	assert.equal(result.table, outline.table);
+	assert.equal(result.examplesTable, outline.examplesTable);
 });
 
 test("row-generating constructs cannot be used as ordinary examples", () => {
@@ -1235,7 +1235,7 @@ test("ExampleOutline content property is readonly", () => {
 		exampleOutline({
 			id: "readonly-outline",
 			content: [{ type: "text", text: "content" }],
-			table: table({ headings: ["Input"], rows: [["value"]] }),
+			examplesTable: table({ headings: ["Input"], rows: [["value"]] }),
 		}),
 	);
 });

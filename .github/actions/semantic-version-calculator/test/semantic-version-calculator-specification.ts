@@ -9,7 +9,7 @@ import {
 
 const versionTagFormatExamples = standaloneExamplesTable({
 	id: "version-tag-format",
-	table: table({
+	examplesTable: table({
 		headings: ["Existing tag", "Accepted?", "Notes"],
 		rows: [
 			["v2.0.0", "Yes", ""],
@@ -40,7 +40,7 @@ const requestedIncrementRule: Rule = {
 	examples: [
 		standaloneExamplesTable({
 			id: "requested-increment-values",
-			table: table({
+			examplesTable: table({
 				headings: ["Input", "Outcome"],
 				rows: [
 					["major", "Accepted"],
@@ -73,7 +73,7 @@ const highestExistingSemanticVersionTagRule: Rule = {
 	examples: [
 		standaloneExamplesTable({
 			id: "highest-existing-semantic-version-tag",
-			table: table({
+			examplesTable: table({
 				headings: [
 					"Existing tags",
 					"Highest existing semantic version tag",
@@ -120,7 +120,7 @@ const requiresExistingSemanticVersionTagRule: Rule = {
 
 const calculatingNextVersionExamples = standaloneExamplesTable({
 	id: "calculating-next-version",
-	table: table({
+	examplesTable: table({
 		headings: ["Starting version", "Increment", "Result"],
 		rows: [
 			["v2.4.7", "patch", "v2.4.8"],

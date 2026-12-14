@@ -105,20 +105,20 @@ function renderExampleOutline(outline: ExampleOutline): string {
 		...renderContent(
 			outline.content,
 			new Set(
-				outline.table.rows[0]
+				outline.examplesTable.rows[0]
 					.filter((cell) => cell.heading.published !== false)
 					.map((cell) => cell.heading.name),
 			),
 		),
 		"#### Examples",
-		renderTable(outline.table),
+		renderTable(outline.examplesTable),
 	].join("\n\n");
 }
 
 function renderStandaloneExamplesTable(
 	examples: StandaloneExamplesTable,
 ): string {
-	return ["### Examples", renderTable(examples.table)].join("\n\n");
+	return ["### Examples", renderTable(examples.examplesTable)].join("\n\n");
 }
 
 function renderRule(rule: Rule): string {

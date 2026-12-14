@@ -93,7 +93,7 @@ function executableExample({
 function tabularExecutableExample(example: Example): StandaloneExamplesTable {
 	return standaloneExamplesTable({
 		id: example.id,
-		table: soleTable(example),
+		examplesTable: soleTable(example),
 		...(example.associatedData === undefined
 			? {}
 			: { associatedData: example.associatedData }),

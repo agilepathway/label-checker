@@ -26,7 +26,7 @@ const specification: Specification = {
 							text: { template: "{missing}", parameters: {} },
 						},
 					],
-					table: table({ headings: ["Value"], rows: [["one"]] }),
+					examplesTable: table({ headings: ["Value"], rows: [["one"]] }),
 				}),
 			],
 		},

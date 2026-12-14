@@ -42,7 +42,7 @@ const specification: Specification = {
 							text: { template: "Value {Value}", parameters: {} },
 						},
 					],
-					table: table({
+					examplesTable: table({
 						headings: ["Value"],
 						rows: [["first row"], ["second row"]],
 					}),

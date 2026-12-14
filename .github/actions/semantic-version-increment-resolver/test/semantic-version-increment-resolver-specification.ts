@@ -45,7 +45,7 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 	examples: [
 		standaloneExamplesTable({
 			id: "distinct-increment-names",
-			table: table({
+			examplesTable: table({
 				headings: [
 					"major-increment-name",
 					"minor-increment-name",
@@ -66,7 +66,7 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 		}),
 		standaloneExamplesTable({
 			id: "case-insensitive-duplicate-names",
-			table: table({
+			examplesTable: table({
 				caption: "Names that differ only by case are considered identical.",
 				headings: [
 					"major-increment-name",
@@ -104,7 +104,7 @@ const emptyIncrementNameOutline = exampleOutline({
 			},
 		},
 	],
-	table: table({
+	examplesTable: table({
 		headings: ["scenario", "input-name"],
 		rows: [
 			["empty", "major-increment-name"],
@@ -157,7 +157,7 @@ const basicIncrementMappingOutline = exampleOutline({
 			},
 		},
 	],
-	table: table({
+	examplesTable: table({
 		headings: ["increment-name", "increment"],
 		rows: [
 			["release:major", "major"],
@@ -200,7 +200,7 @@ const unknownIncrementNameOutline = exampleOutline({
 		},
 		{ type: "text", text: "**Then** resolution fails." },
 	],
-	table: table({
+	examplesTable: table({
 		headings: ["increment-name"],
 		rows: [["release:other"], ["major-version"], ["hotfix"]],
 	}),
@@ -277,7 +277,7 @@ const caseInsensitiveIncrementNameOutline = exampleOutline({
 			},
 		},
 	],
-	table: table({
+	examplesTable: table({
 		headings: ["increment-name"],
 		rows: [["release:major"], ["Release:Major"], ["RELEASE:MAJOR"]],
 	}),
@@ -294,7 +294,7 @@ const configuredIncrementNamesRule: Rule = {
 	examples: [
 		standaloneExamplesTable({
 			id: "configured-increment-names",
-			table: table({
+			examplesTable: table({
 				headings: [
 					"Default major name",
 					"Default minor name",

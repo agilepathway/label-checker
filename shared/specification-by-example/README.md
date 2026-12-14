@@ -4,11 +4,11 @@ The authoring API has three distinct constructs:
 
 - **`Example`** describes one execution. Its `content` can contain text and
   ordinary `Table` content; those tables do not generate examples.
-- **`ExampleOutline`** combines shared content with its own iteration table.
+- **`ExampleOutline`** combines shared content with its own `examplesTable`.
   Each iteration row is bound into the shared content and materialised as an
   ordinary `Example`.
-- **`StandaloneExamplesTable`** uses each row of its table to materialise an
-  ordinary `Example`, without shared outline content.
+- **`StandaloneExamplesTable`** uses each row of its `examplesTable` to
+  materialise an ordinary `Example`, without shared outline content.
 
 ```ts
 import {
@@ -49,14 +49,14 @@ const specification: Specification = {
 							},
 						},
 					],
-					table: table({
+					examplesTable: table({
 						headings: ["starting-version"],
 						rows: [["v1.0.0"], ["v1.2.0"]],
 					}),
 				}),
 				standaloneExamplesTable({
 					id: "version-results",
-					table: table({
+					examplesTable: table({
 						headings: ["Starting version", "Result"],
 						rows: [
 							["v1.0.0", "v1.0.1"],
