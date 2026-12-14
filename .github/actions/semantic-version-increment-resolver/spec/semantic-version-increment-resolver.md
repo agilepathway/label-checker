@@ -42,18 +42,26 @@ Increment names must not be empty or contain only whitespace.
 
 ### Example Outline
 
-**When** the resolver receives an empty or whitespace-only {input-name} input
+**Given** the {input-name} input is {scenario}
 
-**Then** resolution fails.
+**When** the resolver runs
+
+**Then** resolution fails with the error message:
+
+```Input `{input-name}` must not be empty or contain only whitespace.```
 
 #### Examples
 
-| input-name |
-|---|
-| major-increment-name |
-| minor-increment-name |
-| patch-increment-name |
-| increment-name |
+| scenario | input-name |
+|---|---|
+| empty | major-increment-name |
+| empty | minor-increment-name |
+| empty | patch-increment-name |
+| empty | increment-name |
+| whitespace-only | major-increment-name |
+| whitespace-only | minor-increment-name |
+| whitespace-only | patch-increment-name |
+| whitespace-only | increment-name |
 
 ---
 

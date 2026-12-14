@@ -50,31 +50,6 @@ test("published semantic-version increment resolver specification is up to date"
 	);
 });
 
-test("empty increment-name example registers one row for each resolver input", () => {
-	const examples = materialiseTabularExamples(
-		semanticVersionIncrementResolverSpecification,
-	).filter((example) =>
-		example.id.startsWith("empty-increment-name-tabularexamplerow"),
-	);
-
-	assert.deepEqual(
-		examples.map((example) => example.id),
-		Array.from(
-			{ length: 4 },
-			(_unused, index) => `empty-increment-name-tabularexamplerow${index + 1}`,
-		),
-	);
-	assert.deepEqual(
-		examples.map((example) => cellAt(soleTable(example).rows[0], "input-name")),
-		[
-			"major-increment-name",
-			"minor-increment-name",
-			"patch-increment-name",
-			"increment-name",
-		],
-	);
-});
-
 test("basic increment mapping materialises one example per mapping row", () => {
 	const examples = materialiseTabularExamples(
 		semanticVersionIncrementResolverSpecification,
@@ -367,18 +342,33 @@ async function testEmptyIncrementNameExample(example: Example): Promise<void> {
 	if (row === undefined) {
 		throw new Error(`Example "${example.id}" has no table row.`);
 	}
+	const scenario = cellAt(row, "scenario");
 	const inputName = cellAt(row, "input-name");
 	assert.deepEqual(
 		example.content.map((item) => item.type),
-		["text", "text", "table"],
+		["text", "text", "text", "table"],
 	);
 	assert.equal(
 		expandText(allText(example)[0]),
-		`**When** the resolver receives an empty or whitespace-only ${inputName} input`,
+		`**Given** the ${inputName} input is ${scenario}`,
 	);
-	assert.equal(expandText(allText(example)[1]), "**Then** resolution fails.");
-	await testEmptyIncrementName(inputName, "");
-	await testEmptyIncrementName(inputName, " \t");
+	assert.equal(expandText(allText(example)[1]), "**When** the resolver runs");
+	assert.equal(
+		expandText(allText(example)[2]),
+		`**Then** resolution fails with the error message:\n\n\`\`\`Input \`${inputName}\` must not be empty or contain only whitespace.\`\`\``,
+	);
+	await testEmptyIncrementName(inputName, valueForScenario(scenario));
+}
+
+function valueForScenario(scenario: string): "" | " \t" {
+	switch (scenario) {
+		case "empty":
+			return "";
+		case "whitespace-only":
+			return " \t";
+		default:
+			throw new Error(`Unexpected empty-input scenario: ${scenario}`);
+	}
 }
 
 async function testBasicIncrementMappingExample(
@@ -545,11 +535,10 @@ async function testEmptyIncrementName(
 
 	const context = `input "${inputName}" with value ${JSON.stringify(value)}`;
 	assert.equal(result.status, 1, `${context}: expected resolver failure`);
-	assert.ok(
-		result.stderr.includes(
-			`Input \`${inputName}\` must not be empty or contain only whitespace`,
-		),
-		`${context}: expected input-specific validation error; ${result.stderr}`,
+	assert.equal(
+		result.stderr,
+		`Input \`${inputName}\` must not be empty or contain only whitespace.\n`,
+		`${context}: expected the exact input-specific validation error`,
 	);
 	assert.equal(result.output, "", `${context}: expected no output`);
 }
