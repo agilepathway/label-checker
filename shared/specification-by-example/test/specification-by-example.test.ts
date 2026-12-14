@@ -14,6 +14,7 @@ import {
 	hasColumn,
 	isExampleOutline,
 	isStandaloneExamplesTable,
+	materialiseExamples,
 	type ParameterisedText,
 	type Row,
 	rawCellAt,
@@ -97,6 +98,10 @@ const specification: Specification = {
 
 test("validateSpecification accepts distinct IDs", () => {
 	assert.doesNotThrow(() => validateSpecification(specification));
+});
+
+test("materialiseExamples aliases validateSpecification", () => {
+	assert.equal(materialiseExamples, validateSpecification);
 });
 
 test("validateSpecification rejects duplicate IDs", () => {

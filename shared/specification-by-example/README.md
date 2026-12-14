@@ -72,6 +72,9 @@ const specification: Specification = {
 const executableExamples = validateSpecification(specification);
 ```
 
-`validateSpecification` validates the authoring model and returns only
-materialised `Example` values. Test registration and execution therefore use
-the same example shape for all three authoring choices.
+`validateSpecification` validates the entire authoring model and returns only
+materialised `Example` values. It throws when validation fails. The
+`materialiseExamples` export is an alias for the same function, with the same
+validation, materialisation, return-value, and error behaviour. Test
+registration and execution therefore use the same example shape for all three
+authoring choices.
