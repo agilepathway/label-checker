@@ -23,11 +23,30 @@ import { registerSpecificationTests } from "../../../../shared/specification-by-
 
 import { semanticVersionIncrementResolverSpecification } from "./semantic-version-increment-resolver-specification.ts";
 
-const defaultNames = {
-	"INPUT_MAJOR-INCREMENT-NAME": "release:major",
-	"INPUT_MINOR-INCREMENT-NAME": "release:minor",
-	"INPUT_PATCH-INCREMENT-NAME": "release:patch",
-};
+const defaultNames = readDefaultNames(
+	await readFile(new URL("../action.yml", import.meta.url), "utf8"),
+);
+
+function readDefaultNames(actionYaml: string): Record<string, string> {
+	const readDefault = (inputName: string): string => {
+		const inputBlock = actionYaml.match(
+			new RegExp(`^ {2}${inputName}:\\n((?: {4}.*\\n)*)`, "m"),
+		)?.[1];
+		const value = inputBlock?.match(/^ {4}default: ([^\r\n]+)$/m)?.[1];
+		if (value === undefined) {
+			throw new Error(
+				`Could not read the default for "${inputName}" from action.yml.`,
+			);
+		}
+		return value.trim();
+	};
+
+	return {
+		"INPUT_MAJOR-INCREMENT-NAME": readDefault("major-increment-name"),
+		"INPUT_MINOR-INCREMENT-NAME": readDefault("minor-increment-name"),
+		"INPUT_PATCH-INCREMENT-NAME": readDefault("patch-increment-name"),
+	};
+}
 
 registerSpecificationTests(
 	semanticVersionIncrementResolverSpecification,
