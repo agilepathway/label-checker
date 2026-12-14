@@ -1,4 +1,5 @@
 import type {
+	Example,
 	ExampleOutline,
 	Rule,
 	Specification,
@@ -50,6 +51,38 @@ const caseInsensitiveDuplicateNamesRule: Rule = {
 			}),
 		}),
 	],
+};
+
+const duplicateNameErrorExample: Example = {
+	id: "duplicate-increment-name-error",
+	content: [
+		{
+			type: "text",
+			text: "**Given** there are two identical increment names configured:",
+		},
+		{
+			type: "table",
+			table: table({
+				headings: ["Input", "Configured name"],
+				rows: [
+					["major-increment-name", "release:major"],
+					["minor-increment-name", "release:major"],
+					["patch-increment-name", "release:patch"],
+				],
+			}),
+		},
+		{ type: "text", text: "**When** the resolver runs" },
+		{
+			type: "text",
+			text: "**Then** resolution fails with the error message:\n\n```\nThe specified increment names must be distinct from each other.\n```",
+		},
+	],
+};
+
+const usefulErrorMessagesRule: Rule = {
+	definition:
+		"Errors are communicated to the user with useful error messages that convey what went wrong, why, and what if anything the user can do to fix the problem.",
+	examples: [duplicateNameErrorExample],
 };
 
 const emptyIncrementNameOutline: ExampleOutline = {
@@ -295,6 +328,7 @@ export const semanticVersionIncrementResolverSpecification: Specification = {
 		"The resolver allows consumers to configure their own names for semantic version increments, resolving them to consistent increment names (`major`, `minor`, `patch`) expected by subsequent stages of the release workflow.\n\nThe resolver provides default input increment names `release:major`, `release:minor` and `release:patch` to avoid potential naming collisions with other tools, such as Dependabot, which automatically applies labels named `major`, `minor` and `patch` to relevant pull requests.",
 	rules: [
 		caseInsensitiveDuplicateNamesRule,
+		usefulErrorMessagesRule,
 		emptyIncrementNameRule,
 		basicIncrementMappingRule,
 		unknownIncrementNameRule,
