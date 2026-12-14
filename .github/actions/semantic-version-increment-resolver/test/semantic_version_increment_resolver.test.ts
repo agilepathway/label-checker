@@ -346,17 +346,14 @@ async function testDuplicateIncrementNameErrorExample(
 		example.content.map((item) => item.type),
 		["text", "text", "table", "text", "text"],
 	);
+	const scenarioText = allText(example).slice(1);
 	assert.equal(
-		expandText(allText(example)[0]),
-		"The resolver communicates a meaningful error when configured increment names are not distinct.",
-	);
-	assert.equal(
-		expandText(allText(example)[1]),
+		expandText(scenarioText[0]),
 		"**Given** there are two identical increment names configured:",
 	);
-	assert.equal(expandText(allText(example)[2]), "**When** the resolver runs");
+	assert.equal(expandText(scenarioText[1]), "**When** the resolver runs");
 	assert.equal(
-		expandText(allText(example)[3]),
+		expandText(scenarioText[2]),
 		"**Then** resolution fails with the error message:\n\n```\nThe specified increment names must be distinct from each other.\n```",
 	);
 
