@@ -17,20 +17,12 @@ import type {
 
 export function materialiseExampleOutlineRow(
 	example: ExampleOutline,
+	columns: readonly { published: boolean; name: string }[],
 	sourceRow: Row,
 	rowIndex: number,
 	failures: string[],
 ): Example | undefined {
 	const rowNumber = rowIndex + 1;
-	const [headingRow] = example.examplesTable.rows;
-	if (headingRow === undefined) {
-		return undefined;
-	}
-
-	const columns = headingRow.map((cell) => ({
-		published: cell.heading.published !== false,
-		name: cell.heading.name,
-	}));
 	const rowBindings = bindSourceRow(
 		example,
 		columns,

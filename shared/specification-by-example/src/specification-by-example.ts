@@ -423,13 +423,14 @@ function materialiseAndValidateRowGeneratingExample(
 		failures,
 	);
 	return example.examplesTable.rows.flatMap((row, rowIndex) =>
-		materialiseSourceRow(example, headingRow, row, rowIndex, failures),
+		materialiseSourceRow(example, headingRow, columns, row, rowIndex, failures),
 	);
 }
 
 function materialiseSourceRow(
 	example: RowGeneratingExample,
 	headingRow: Row,
+	columns: readonly { published: boolean; name: string }[],
 	row: Row,
 	rowIndex: number,
 	failures: string[],
@@ -437,6 +438,7 @@ function materialiseSourceRow(
 	if (isExampleOutline(example)) {
 		const materialised = materialiseExampleOutlineRow(
 			example,
+			columns,
 			row,
 			rowIndex,
 			failures,
