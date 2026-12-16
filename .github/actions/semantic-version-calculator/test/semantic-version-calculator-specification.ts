@@ -95,6 +95,30 @@ const highestExistingSemanticVersionTagRule: Rule = {
 	],
 };
 
+const availableSemanticVersionOutputsRule: Rule = {
+	definition:
+		"The calculator makes the new and previous semantic versions available to their consumers.\n\nWhy? The versions are useful to consumers in the subsequent stages of their release workflow.",
+	examples: [
+		standaloneExamplesTable({
+			id: "available-semantic-version-outputs",
+			examplesTable: table({
+				headings: [
+					"Starting version",
+					"Increment",
+					"Previous semantic version output",
+					"New semantic version output",
+				],
+				rows: [
+					["v2.4.7", "patch", "v2.4.7", "v2.4.8"],
+					["v2.4.7", "minor", "v2.4.7", "v2.5.0"],
+					["v2.4.7", "major", "v2.4.7", "v3.0.0"],
+					["v2.0.0", "patch", "v2.0.0", "v2.0.1"],
+				],
+			}),
+		}),
+	],
+};
+
 const requiresExistingSemanticVersionTagRule: Rule = {
 	definition:
 		"At least one valid semantic version tag must exist in the repository. If none exists, calculation fails.",
@@ -151,6 +175,7 @@ export const semanticVersionCalculationSpecification: Specification = {
 		requestedIncrementRule,
 		versionTagFormatRule,
 		highestExistingSemanticVersionTagRule,
+		availableSemanticVersionOutputsRule,
 		requiresExistingSemanticVersionTagRule,
 		calculatingNextVersionRule,
 	],

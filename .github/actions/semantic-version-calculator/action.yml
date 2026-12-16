@@ -11,6 +11,8 @@ inputs:
 outputs:
   new-semantic-version:
     description: The calculated semantic version
+  previous-semantic-version:
+    description: The highest existing semantic version tag
 runs:
   using: node24
   main: src/index.ts

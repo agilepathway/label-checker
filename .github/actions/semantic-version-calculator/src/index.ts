@@ -37,7 +37,7 @@ async function main(): Promise<void> {
 
 	appendFileSync(
 		requiredEnvironment("GITHUB_OUTPUT"),
-		`new-semantic-version=${formattedVersion}\n`,
+		`new-semantic-version=${formattedVersion}\nprevious-semantic-version=${highest.tag}\n`,
 	);
 	process.stdout.write(`Calculated semantic version: ${formattedVersion}\n`);
 }
