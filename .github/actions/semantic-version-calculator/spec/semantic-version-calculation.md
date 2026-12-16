@@ -64,7 +64,7 @@ The version increment is applied against the highest valid existing semantic ver
 
 ## Rule
 
-The calculator makes the new and previous semantic versions available to their consumers.
+The calculator makes the new and previous semantic versions available to its consumers.
 
 Why? The versions are useful to consumers in the subsequent stages of their release workflow.
 

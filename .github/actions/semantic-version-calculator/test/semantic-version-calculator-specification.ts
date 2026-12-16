@@ -97,7 +97,7 @@ const highestExistingSemanticVersionTagRule: Rule = {
 
 const availableSemanticVersionOutputsRule: Rule = {
 	definition:
-		"The calculator makes the new and previous semantic versions available to their consumers.\n\nWhy? The versions are useful to consumers in the subsequent stages of their release workflow.",
+		"The calculator makes the new and previous semantic versions available to its consumers.\n\nWhy? The versions are useful to consumers in the subsequent stages of their release workflow.",
 	examples: [
 		standaloneExamplesTable({
 			id: "available-semantic-version-outputs",
