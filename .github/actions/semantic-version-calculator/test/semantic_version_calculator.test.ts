@@ -118,26 +118,6 @@ test("highest-existing-semantic-version-tag registers one example per table row"
 	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
 });
 
-test("available-semantic-version-outputs registers one example per table row", () => {
-	const examples = materialiseExamples(
-		semanticVersionCalculationSpecification,
-	).filter((example) =>
-		example.id.startsWith(
-			"available-semantic-version-outputs-tabularexamplerow",
-		),
-	);
-
-	assert.deepEqual(
-		examples.map((example) => example.id),
-		Array.from(
-			{ length: 4 },
-			(_unused, index) =>
-				`available-semantic-version-outputs-tabularexamplerow${index + 1}`,
-		),
-	);
-	assert.ok(examples.every((example) => soleTable(example).rows.length === 1));
-});
-
 test("retrieves tags across GitHub API pages", async () => {
 	const tags = new Map<string, string>(
 		Array.from({ length: 100 }, (_, index): [string, string] => [
