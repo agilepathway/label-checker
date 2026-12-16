@@ -130,7 +130,10 @@ test("retrieves tags across GitHub API pages", async () => {
 	const result = await runAction(tags, "patch");
 
 	assert.equal(result.status, 0, result.stderr);
-	assert.equal(result.output, "new-semantic-version=v9.0.1\n");
+	assert.equal(
+		result.output,
+		"new-semantic-version=v9.0.1\nprevious-semantic-version=v9.0.0\n",
+	);
 });
 
 async function runCalculatorExample(example: Example): Promise<void> {
@@ -152,6 +155,14 @@ async function runCalculatorExample(example: Example): Promise<void> {
 		)
 	) {
 		await runCalculatorRowExample(example, testHighestTag);
+		return;
+	}
+	if (
+		example.id.startsWith(
+			"available-semantic-version-outputs-tabularexamplerow",
+		)
+	) {
+		await runCalculatorRowExample(example, testAvailableSemanticVersionOutputs);
 		return;
 	}
 
@@ -194,7 +205,7 @@ async function testRequestedIncrement(row: Row): Promise<void> {
 		assert.equal(result.status, 0, result.stderr);
 		assert.equal(
 			result.output,
-			`new-semantic-version=${expectedIncrement("v2.4.7", input)}\n`,
+			`new-semantic-version=${expectedIncrement("v2.4.7", input)}\nprevious-semantic-version=v2.4.7\n`,
 		);
 		return;
 	}
@@ -214,7 +225,7 @@ async function testTagFormat(row: Row): Promise<void> {
 	assert.equal(result.status, 0, result.stderr);
 	assert.equal(
 		result.output,
-		`new-semantic-version=${accepted === "Yes" ? expectedIncrement(tag, "patch") : "v2.0.1"}\n`,
+		`new-semantic-version=${accepted === "Yes" ? expectedIncrement(tag, "patch") : "v2.0.1"}\nprevious-semantic-version=${accepted === "Yes" ? tag : "v2.0.0"}\n`,
 	);
 
 	if (accepted === "No") {
@@ -239,7 +250,24 @@ async function testHighestTag(row: Row): Promise<void> {
 	assert.equal(result.status, 0, result.stderr);
 	assert.equal(
 		result.output,
-		`new-semantic-version=${expectedIncrement(highestTag, "patch")}\n`,
+		`new-semantic-version=${expectedIncrement(highestTag, "patch")}\nprevious-semantic-version=${highestTag}\n`,
+	);
+}
+
+async function testAvailableSemanticVersionOutputs(row: Row): Promise<void> {
+	const startingVersion = cellAt(row, "Starting version");
+	const increment = cellAt(row, "Increment");
+	const previousVersion = cellAt(row, "Previous semantic version output");
+	const newVersion = cellAt(row, "New semantic version output");
+	const result = await runAction(
+		new Map([[startingVersion, "commit"]]),
+		increment,
+	);
+
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(
+		result.output,
+		`new-semantic-version=${newVersion}\nprevious-semantic-version=${previousVersion}\n`,
 	);
 }
 
@@ -263,7 +291,10 @@ async function testNextVersion(row: Row): Promise<void> {
 	);
 
 	assert.equal(result.status, 0, result.stderr);
-	assert.equal(result.output, `new-semantic-version=${expectedVersion}\n`);
+	assert.equal(
+		result.output,
+		`new-semantic-version=${expectedVersion}\nprevious-semantic-version=${startingVersion}\n`,
+	);
 }
 
 function expectedIncrement(version: string, increment: string): string {

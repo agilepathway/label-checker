@@ -64,6 +64,23 @@ The version increment is applied against the highest valid existing semantic ver
 
 ## Rule
 
+The calculator makes the new and previous semantic versions available to its consumers.
+
+Why? The versions are useful to consumers in the subsequent stages of their release workflow.
+
+### Examples
+
+| Starting version | Increment | Previous semantic version output | New semantic version output |
+|---|---|---|---|
+| v2.4.7 | patch | v2.4.7 | v2.4.8 |
+| v2.4.7 | minor | v2.4.7 | v2.5.0 |
+| v2.4.7 | major | v2.4.7 | v3.0.0 |
+| v2.0.0 | patch | v2.0.0 | v2.0.1 |
+
+---
+
+## Rule
+
 At least one valid semantic version tag must exist in the repository. If none exists, calculation fails.
 
 ### Example
