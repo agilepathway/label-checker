@@ -140,7 +140,16 @@ class GitHubClient {
 		const end = encodeURIComponent(endTag).replaceAll(".", "%2E");
 		const response = await this.request(`/compare/${start}...${end}`);
 		if (response.status === 404) {
-			throw new Error("No common ancestor between start-tag and end-tag.");
+			const error: { message: string } = await response.json();
+			if (
+				error.message ===
+				`No common ancestor between ${startTag} and ${endTag}.`
+			) {
+				throw new Error("No common ancestor between start-tag and end-tag.");
+			}
+			throw new Error(
+				`GitHub commit comparison failed with status ${response.status}: ${error.message}`,
+			);
 		}
 		await this.requireSuccess(response, "GitHub commit comparison");
 

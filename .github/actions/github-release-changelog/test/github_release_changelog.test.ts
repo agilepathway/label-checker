@@ -32,15 +32,18 @@ class FakeGitHubApi {
 	private readonly tags: ReadonlyMap<string, string>;
 	private readonly comparison: Comparison | undefined;
 	private readonly compareStatus: number;
+	private readonly compareErrorMessage: string | undefined;
 
 	public constructor(
 		tags: ReadonlyMap<string, string>,
 		comparison?: Comparison,
 		compareStatus = 200,
+		compareErrorMessage?: string,
 	) {
 		this.tags = tags;
 		this.comparison = comparison;
 		this.compareStatus = compareStatus;
+		this.compareErrorMessage = compareErrorMessage;
 		this.server = createServer((request, response) => {
 			this.handleRequest(request, response);
 		});
@@ -99,7 +102,10 @@ class FakeGitHubApi {
 
 	private handleComparison(response: ServerResponse): void {
 		if (this.compareStatus !== 200 || !this.comparison) {
-			response.writeHead(this.compareStatus).end();
+			response.writeHead(this.compareStatus, {
+				"content-type": "application/json",
+			});
+			response.end(JSON.stringify({ message: this.compareErrorMessage }));
 			return;
 		}
 		response.writeHead(200, { "content-type": "application/json" });
@@ -231,6 +237,7 @@ test("reports a missing common ancestor", async () => {
 		]),
 		undefined,
 		404,
+		"No common ancestor between start and end.",
 	);
 	const result = await runAction(api, {
 		startTag: "start",
@@ -242,6 +249,29 @@ test("reports a missing common ancestor", async () => {
 		result.stderr,
 		/No common ancestor between start-tag and end-tag/,
 	);
+});
+
+test("preserves unrelated Compare API 404 errors", async () => {
+	const api = new FakeGitHubApi(
+		new Map([
+			["start", firstSha],
+			["end", secondSha],
+		]),
+		undefined,
+		404,
+		"Not Found",
+	);
+	const result = await runAction(api, {
+		startTag: "start",
+		endTag: "end",
+	});
+
+	assert.equal(result.status, 1);
+	assert.match(
+		result.stderr,
+		/GitHub commit comparison failed with status 404: Not Found/,
+	);
+	assert.doesNotMatch(result.stderr, /No common ancestor/);
 });
 
 test("includes only the most recent 250 commits and explains truncation", async () => {
@@ -270,8 +300,10 @@ test("includes only the most recent 250 commits and explains truncation", async 
 
 	assert.equal(result.status, 0, result.stderr);
 	assert.equal(lines.length, 254);
-	assert.equal(lines[1], `* ${commits[1]?.sha} Commit 2`);
-	assert.equal(lines[250], `* ${commits[250]?.sha} Commit 251`);
+	assert.deepEqual(
+		lines.slice(1, 251),
+		commits.slice(1).map(({ sha, commit }) => `* ${sha} ${commit.message}`),
+	);
 	assert.equal(
 		lines[252],
 		"The changelog can only show the most recent 250 commits (that's the maximum), out of 251.",
@@ -305,10 +337,9 @@ for (const commitCount of [249, 250]) {
 
 		assert.equal(result.status, 0, result.stderr);
 		assert.equal(lines.length, commitCount + 2);
-		assert.equal(lines[1], `* ${commits[0]?.sha} Commit 1`);
-		assert.equal(
-			lines[commitCount],
-			`* ${commits[commitCount - 1]?.sha} Commit ${commitCount}`,
+		assert.deepEqual(
+			lines.slice(1, commitCount + 1),
+			commits.map(({ sha, commit }) => `* ${sha} ${commit.message}`),
 		);
 		assert.doesNotMatch(result.changelog, /can only show the most recent/);
 	});
