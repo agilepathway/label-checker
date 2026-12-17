@@ -33,4 +33,4 @@ jobs:
           TEST_GITHUB_PLATFORM=enterprise-cloud node --test test/check_labels.test.ts
           TEST_GITHUB_PLATFORM=enterprise-server node --test test/check_labels.test.ts
       - name: GitHub release changelog action tests
-        run: node --test .github/actions/github-release-changelog/test/github_release_changelog.test.ts
+        run: npm run test:github-release-changelog
