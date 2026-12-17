@@ -122,7 +122,7 @@ test("generates first-release changelog after validating the end tag", async () 
 		result.changelog,
 		"## Changelog\n\nThe changelog is empty because this is the first release and so there is no previous release to compare against.\n",
 	);
-	assert.equal(result.stdout, result.changelog);
+	assertLogOutput(result.stdout, result.changelog);
 	assert.deepEqual(api.comparisons, []);
 });
 
@@ -156,7 +156,7 @@ test("formats returned commits in order using only their first message line", as
 		`## Changelog\n* ${firstSha} First subject\n* ${secondSha}\n`,
 	);
 	assert.deepEqual(api.comparisons, [["v1.0.0", "v1.1.0"]]);
-	assert.equal(result.stdout, result.changelog);
+	assertLogOutput(result.stdout, result.changelog);
 });
 
 test("fails if either supplied reference is not a tag", async () => {
@@ -370,6 +370,39 @@ test("preserves Markdown characters in commit subjects", async () => {
 	assert.equal(result.changelog, `## Changelog\n* ${secondSha} ${subject}\n`);
 	assert.ok(result.changelog.includes(subject));
 });
+
+test("suspends workflow commands while logging contributor-controlled subjects", async () => {
+	const subject = "::error::This commit subject must remain literal";
+	const api = new FakeGitHubApi(
+		new Map([
+			["start", firstSha],
+			["end", secondSha],
+		]),
+		{
+			ahead_by: 1,
+			behind_by: 0,
+			commits: [{ sha: secondSha, commit: { message: subject } }],
+			status: "ahead",
+			total_commits: 1,
+		},
+	);
+	const result = await runAction(api, {
+		startTag: "start",
+		endTag: "end",
+	});
+	assert.equal(result.status, 0, result.stderr);
+	assertLogOutput(result.stdout, result.changelog);
+	assert.ok(result.changelog.includes(`* ${secondSha} ${subject}`));
+	assert.equal(result.changelog, `## Changelog\n* ${secondSha} ${subject}\n`);
+});
+
+function assertLogOutput(stdout: string, changelog: string): void {
+	const logMarkers = stdout.match(
+		/^::stop-commands::([^\n]+)\n([\s\S]*)::\1::\n$/,
+	);
+	assert.ok(logMarkers, "Expected matching stop-commands and resume markers");
+	assert.equal(logMarkers[2], changelog);
+}
 
 function emptyComparison(): Comparison {
 	return {

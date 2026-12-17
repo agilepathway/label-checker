@@ -34,7 +34,7 @@ async function main(): Promise<void> {
 	);
 	const changelog = await generateChangelog(client, startTag, endTag);
 	writeOutput(changelog);
-	process.stdout.write(changelog);
+	writeLog(changelog);
 }
 
 async function generateChangelog(
@@ -261,6 +261,14 @@ function writeOutput(changelog: string): void {
 		outputPath,
 		`changelog<<${delimiter}\n${changelog}\n${delimiter}\n`,
 	);
+}
+
+function writeLog(changelog: string): void {
+	let token: string;
+	do {
+		token = randomUUID();
+	} while (changelog.includes(token));
+	process.stdout.write(`::stop-commands::${token}\n${changelog}::${token}::\n`);
 }
 
 main().catch((error: unknown) => {
