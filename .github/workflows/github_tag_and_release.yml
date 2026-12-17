@@ -92,6 +92,17 @@ jobs:
         with:
           fetch-depth: 0
       -
+        name: Generate release changelog
+        id: generate-changelog
+        uses: ./.github/actions/github-release-changelog
+        # Changelog generation is validation-only and must not block publishing.
+        continue-on-error: true
+        with:
+          start-tag: ${{ needs.tag.outputs.previous-semantic-version }}
+          end-tag: ${{ needs.tag.outputs.new-semantic-version }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      -
         name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v6
         with:

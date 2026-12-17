@@ -1,0 +1,21 @@
+---
+name: GitHub release changelog
+description: Generates a Markdown changelog between two Git tags
+author: John Boyes
+inputs:
+  end-tag:
+    description: Ending Git tag for the changelog (inclusive)
+    required: true
+  start-tag:
+    description: Starting Git tag for the changelog (exclusive); omit for the first release
+    required: false
+    default: ''
+outputs:
+  changelog:
+    description: Complete Markdown changelog for the release
+runs:
+  using: node24
+  main: src/index.ts
+branding:
+  icon: tag
+  color: blue
