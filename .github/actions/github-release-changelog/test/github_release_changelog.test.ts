@@ -372,7 +372,7 @@ test("preserves Markdown characters in commit subjects", async () => {
 });
 
 test("suspends workflow commands while logging contributor-controlled subjects", async () => {
-	const subject = "::error::This commit subject must remain literal";
+	const subject = "##[error]This commit subject must remain literal";
 	const api = new FakeGitHubApi(
 		new Map([
 			["start", firstSha],
@@ -392,6 +392,7 @@ test("suspends workflow commands while logging contributor-controlled subjects",
 	});
 	assert.equal(result.status, 0, result.stderr);
 	assertLogOutput(result.stdout, result.changelog);
+	assert.ok(result.changelog.includes(subject));
 	assert.ok(result.changelog.includes(`* ${secondSha} ${subject}`));
 	assert.equal(result.changelog, `## Changelog\n* ${secondSha} ${subject}\n`);
 });
