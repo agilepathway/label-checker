@@ -278,6 +278,68 @@ test("includes only the most recent 250 commits and explains truncation", async 
 	);
 });
 
+for (const commitCount of [249, 250]) {
+	test(`includes all ${commitCount} commits without a truncation message`, async () => {
+		const commits = Array.from({ length: commitCount }, (_, index) => ({
+			sha: index.toString(16).padStart(40, "0"),
+			commit: { message: `Commit ${index + 1}` },
+		}));
+		const api = new FakeGitHubApi(
+			new Map([
+				["start", firstSha],
+				["end", secondSha],
+			]),
+			{
+				ahead_by: commitCount,
+				behind_by: 0,
+				commits,
+				status: "ahead",
+				total_commits: commitCount,
+			},
+		);
+		const result = await runAction(api, {
+			startTag: "start",
+			endTag: "end",
+		});
+		const lines = result.changelog.split("\n");
+
+		assert.equal(result.status, 0, result.stderr);
+		assert.equal(lines.length, commitCount + 2);
+		assert.equal(lines[1], `* ${commits[0]?.sha} Commit 1`);
+		assert.equal(
+			lines[commitCount],
+			`* ${commits[commitCount - 1]?.sha} Commit ${commitCount}`,
+		);
+		assert.doesNotMatch(result.changelog, /can only show the most recent/);
+	});
+}
+
+test("preserves Markdown characters in commit subjects", async () => {
+	// biome-ignore lint/security/noSecrets: This is a commit-subject fixture, not a credential.
+	const subject = "Fix *bold* formatting in [changelog](#123)";
+	const api = new FakeGitHubApi(
+		new Map([
+			["start", firstSha],
+			["end", secondSha],
+		]),
+		{
+			ahead_by: 1,
+			behind_by: 0,
+			commits: [{ sha: secondSha, commit: { message: subject } }],
+			status: "ahead",
+			total_commits: 1,
+		},
+	);
+	const result = await runAction(api, {
+		startTag: "start",
+		endTag: "end",
+	});
+
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(result.changelog, `## Changelog\n* ${secondSha} ${subject}\n`);
+	assert.ok(result.changelog.includes(subject));
+});
+
 function emptyComparison(): Comparison {
 	return {
 		ahead_by: 1,
