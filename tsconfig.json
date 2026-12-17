@@ -26,6 +26,8 @@
     ".github/actions/semantic-version-calculator/src",
     ".github/actions/semantic-version-calculator/test",
     ".github/actions/semantic-version-increment-resolver/src",
-    ".github/actions/semantic-version-increment-resolver/test"
+    ".github/actions/semantic-version-increment-resolver/test",
+    ".github/actions/github-release-changelog/src",
+    ".github/actions/github-release-changelog/test"
   ]
 }
