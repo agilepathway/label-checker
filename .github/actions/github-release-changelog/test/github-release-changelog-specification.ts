@@ -11,6 +11,17 @@ import {
 	table,
 } from "../../../../shared/specification-by-example/src/specification-by-example.ts";
 
+function exampleTable(
+	id: string,
+	headings: string[],
+	rows: [string[], ...string[][]],
+): Example {
+	return {
+		id,
+		content: [{ type: "table", table: table({ headings, rows }) }],
+	};
+}
+
 function examplesTable(
 	id: string,
 	headings: string[],
@@ -29,7 +40,7 @@ function textExample(id: string, text: string): Example {
 const endTagRequiredRule: Rule = {
 	definition: "An end tag must be provided to generate a changelog.",
 	examples: [
-		examplesTable(
+		exampleTable(
 			"end-tag-required",
 			["Start tag", "End tag", "Behaviour"],
 			[
@@ -53,7 +64,7 @@ const firstReleaseRule: Rule = {
 
 const chronologicalCommitsRule: Rule = {
 	definition:
-		"The changelog lists commits returned by GitHub's Compare API in the order returned (chronological, oldest first). Each entry uses the full SHA and only the first line of the commit message, prefixed with `* ` under a `## Changelog` heading. The output preserves a trailing newline.",
+		"The changelog lists the commits between the provided start and end tags, in chronological order (oldest first).",
 	examples: [
 		{
 			id: "chronological-commit-order",
@@ -69,12 +80,12 @@ const chronologicalCommitsRule: Rule = {
 						rows: [
 							[
 								"Older commit",
-								"d2a639fa773e845a814604b035a88e52962d3e65",
+								"`d2a639fa773e845a814604b035a88e52962d3e65`",
 								"Make root test discovery explicit (#755)",
 							],
 							[
 								"Newer commit",
-								"02cafc3f13641ad595c086fc86990603414f630b",
+								"`02cafc3f13641ad595c086fc86990603414f630b`",
 								"Require examples to start with text (#758)",
 							],
 						],
@@ -82,7 +93,7 @@ const chronologicalCommitsRule: Rule = {
 				},
 				{
 					type: "text",
-					text: "**Then** the `changelog` produced by the action is:\n\n```markdown\n## Changelog\n* d2a639fa773e845a814604b035a88e52962d3e65 Make root test discovery explicit (#755)\n* 02cafc3f13641ad595c086fc86990603414f630b Require examples to start with text (#758)\n\n```",
+					text: "**Then**\n- The `changelog` produced by the action is:\n\n```markdown\n## Changelog\n* d2a639fa773e845a814604b035a88e52962d3e65 Make root test discovery explicit (#755)\n* 02cafc3f13641ad595c086fc86990603414f630b Require examples to start with text (#758)\n\n```",
 				},
 			],
 		},
@@ -95,7 +106,7 @@ const singleCommitRule: Rule = {
 	examples: [
 		textExample(
 			"single-commit-changelog",
-			"Given there is one commit between the provided start and end tags:\n\n- SHA: `290c2c6b2fe6bd0560da2b445c22ea7675eb79c9`\n- Subject: `Expose previous semantic version (#1103)`\n\n**Then** the `changelog` produced by the action is:\n\n```markdown\n## Changelog\n* 290c2c6b2fe6bd0560da2b445c22ea7675eb79c9 Expose previous semantic version (#1103)\n\n```",
+			"Given there is one commit between the provided start and end tags:\n  - SHA: `290c2c6b2fe6bd0560da2b445c22ea7675eb79c9`\n  - Subject: `Expose previous semantic version (#1103)`\n\n**Then**\n- The `changelog` produced by the action is:\n\n```markdown\n## Changelog\n* 290c2c6b2fe6bd0560da2b445c22ea7675eb79c9 Expose previous semantic version (#1103)\n\n```",
 		),
 	],
 };
@@ -105,7 +116,7 @@ const commitBodiesExcludedRule: Rule = {
 	examples: [
 		textExample(
 			"commit-body-excluded",
-			"Given there is one commit between the provided start and end tags:\n\n- SHA: `02cafc3f13641ad595c086fc86990603414f630b`\n- Subject: `Require examples to start with text (#758)`\n- Body:\n  ```text\n  Read #756 for context.\n\n  * Remove unused NonEmptyArray alias\n  ```\n\n**Then** the `changelog` produced by the action is:\n\n```markdown\n## Changelog\n* 02cafc3f13641ad595c086fc86990603414f630b Require examples to start with text (#758)\n\n```",
+			"Given there is one commit between the provided start and end tags:\n  - SHA: `02cafc3f13641ad595c086fc86990603414f630b`\n  - Subject: `Require examples to start with text (#758)`\n  - Body:\n    ```text\n    Read #756 for context.\n\n    * Remove unused NonEmptyArray alias\n    ```\n\n**Then**\n- The `changelog` produced by the action is:\n\n```markdown\n## Changelog\n* 02cafc3f13641ad595c086fc86990603414f630b Require examples to start with text (#758)\n\n```",
 		),
 	],
 };
@@ -114,33 +125,33 @@ const emptyCommitSubjectRule: Rule = {
 	definition:
 		"A commit with an empty subject is included in the changelog with its full SHA and an empty subject.",
 	examples: [
-		examplesTable(
-			"commit-subject-format",
+		exampleTable(
+			"empty-commit-subject",
 			["Commit SHA", "Commit subject", "Commit body", "Changelog entry"],
 			[
 				[
-					"0123456789abcdef0123456789abcdef01234567",
+					"`0123456789abcdef0123456789abcdef01234567`",
 					"",
 					"",
-					"* 0123456789abcdef0123456789abcdef01234567",
+					"`* 0123456789abcdef0123456789abcdef01234567`",
 				],
 				[
-					"0123456789abcdef0123456789abcdef01234567",
+					"`0123456789abcdef0123456789abcdef01234567`",
 					"",
-					"A commit body",
-					"* 0123456789abcdef0123456789abcdef01234567",
+					"`A commit body`",
+					"`* 0123456789abcdef0123456789abcdef01234567`",
 				],
 				[
-					"0123456789abcdef0123456789abcdef01234567",
-					"A normal commit subject",
+					"`0123456789abcdef0123456789abcdef01234567`",
+					"`A normal commit subject`",
 					"",
-					"* 0123456789abcdef0123456789abcdef01234567 A normal commit subject",
+					"`* 0123456789abcdef0123456789abcdef01234567 A normal commit subject`",
 				],
 				[
-					"0123456789abcdef0123456789abcdef01234567",
-					"A normal commit subject",
-					"A commit body",
-					"* 0123456789abcdef0123456789abcdef01234567 A normal commit subject",
+					"`0123456789abcdef0123456789abcdef01234567`",
+					"`A normal commit subject`",
+					"`A commit body`",
+					"`* 0123456789abcdef0123456789abcdef01234567 A normal commit subject`",
 				],
 			],
 		),
@@ -152,18 +163,18 @@ const tagNamesIrrelevantRule: Rule = {
 		"The names of the provided start and end tags are irrelevant. They are not interpreted; a changelog is simply generated from the commits between them.",
 	examples: [
 		examplesTable(
-			"tag-names-are-not-interpreted",
+			"tag-names-are-irrelevant",
 			["Start tag", "End tag", "Allowed?", "Notes"],
 			[
-				["v1.0.0", "v1.0.1", "Yes", ""],
+				["`v1.0.0`", "`v1.0.1`", "Yes", ""],
 				[
-					"v1.0.1",
-					"v1.0.0",
+					"`v1.0.1`",
+					"`v1.0.0`",
 					"Yes",
 					"Although the tag names appear to be wrongly ordered, only their associated commits determine whether the ordering is correct.",
 				],
-				["release-2026-01", "release-2026-02", "Yes", ""],
-				["some-tag", "another-tag", "Yes", ""],
+				["`release-2026-01`", "`release-2026-02`", "Yes", ""],
+				["`some-tag`", "`another-tag`", "Yes", ""],
 			],
 		),
 	],
@@ -177,10 +188,10 @@ const identicalTagsRule: Rule = {
 			"identical-tag-names",
 			["Start tag", "End tag", "Allowed?"],
 			[
-				["some-tag", "some-tag", "No"],
-				["some-other-tag", "some-other-tag", "No"],
-				["some-tag", "some-other-tag", "Yes"],
-				["some-other-tag", "some-tag", "Yes"],
+				["`some-tag`", "`some-tag`", "No"],
+				["`some-other-tag`", "`some-other-tag`", "No"],
+				["`some-tag`", "`some-other-tag`", "Yes"],
+				["`some-other-tag`", "`some-tag`", "Yes"],
 			],
 		),
 	],
@@ -202,7 +213,7 @@ const onlyTagsAcceptedRule: Rule = {
 		"Both the start tag and end tag must be tags. Providing any other type of Git ref results in an error.",
 	examples: [
 		examplesTable(
-			"only-tag-references-are-accepted",
+			"both-references-are-tags",
 			["Start tag", "End tag", "Outcome"],
 			[
 				["Tag", "Tag", "Success"],
@@ -251,7 +262,7 @@ const startTagMustPrecedeEndTagRule: Rule = {
 		"If the start tag is after the end tag, changelog generation fails because the comparison range is invalid.",
 	examples: [
 		examplesTable(
-			"start-tag-precedes-end-tag",
+			"start-tag-after-end-tag",
 			[
 				"Commit pointed to by `start-tag`",
 				"Commit pointed to by `end-tag`",
@@ -267,7 +278,7 @@ const startTagMustPrecedeEndTagRule: Rule = {
 
 const maximumCommitCountRule: Rule = {
 	definition:
-		"The changelog contains at most 250 commits. If there are more than 250 commits between the provided tags, the changelog contains only the 250 most recent commits returned by the Compare API. The action does not paginate.",
+		"The changelog contains at most 250 commits. If there are more than 250 commits between the provided tags, the changelog contains only the 250 most recent commits.",
 	examples: [
 		textExample(
 			"more-than-250-commits",
@@ -293,35 +304,22 @@ const markdownSubjectRule: Rule = {
 	definition:
 		"A commit subject containing Markdown characters is included in the changelog verbatim, without escaping those characters.",
 	examples: [
-		examplesTable(
-			"markdown-subject-is-not-escaped",
+		exampleTable(
+			"markdown-characters-in-subject",
 			["Commit SHA", "Commit subject", "Changelog entry"],
 			[
 				[
-					"0123456789abcdef0123456789abcdef01234567",
-					"Fix *bold* formatting in [changelog](#123)",
-					"* 0123456789abcdef0123456789abcdef01234567 Fix *bold* formatting in [changelog](#123)",
+					"`0123456789abcdef0123456789abcdef01234567`",
+					"`Fix *bold* formatting in [changelog](#123)`",
+					"`* 0123456789abcdef0123456789abcdef01234567 Fix *bold* formatting in [changelog](#123)`",
 				],
 			],
 		),
 	],
 };
 
-const releaseWorkflowValidationRule: Rule = {
-	definition:
-		"During interim validation, the release workflow runs the changelog action alongside GoReleaser, prints the complete changelog output to the workflow log, and continues using GoReleaser to create the GitHub Release.",
-	examples: [
-		textExample(
-			"release-workflow-dry-run",
-			"Given the release workflow runs the changelog action and GoReleaser\n\nWhen the workflow supplies the previous and current tags from the semantic-version-calculator job outputs\n\n**Then** it prints the complete changelog output to the workflow log\n\nAnd GoReleaser remains in place and continues to create the GitHub Release.",
-		),
-	],
-};
-
 export const githubReleaseChangelogSpecification: Specification = {
 	title: "GitHub Release Changelog",
-	overview:
-		"The `github-release-changelog` action generates the complete Markdown changelog from commits between supplied Git tags. It validates the supplied references and uses GitHub's Compare API; it does not discover or select tags, calculate versions, create or modify releases, generate release names, compose additional release notes or publish releases.",
 	rules: [
 		endTagRequiredRule,
 		firstReleaseRule,
@@ -338,6 +336,5 @@ export const githubReleaseChangelogSpecification: Specification = {
 		startTagMustPrecedeEndTagRule,
 		maximumCommitCountRule,
 		markdownSubjectRule,
-		releaseWorkflowValidationRule,
 	],
 };

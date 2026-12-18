@@ -2,15 +2,11 @@
 
 ---
 
-## Overview
-
-The `github-release-changelog` action generates the complete Markdown changelog from commits between supplied Git tags. It validates the supplied references and uses GitHub's Compare API; it does not discover or select tags, calculate versions, create or modify releases, generate release names, compose additional release notes or publish releases.
-
 ## Rule
 
 An end tag must be provided to generate a changelog.
 
-### Examples
+### Example
 
 | Start tag | End tag | Behaviour |
 |---|---|---|
@@ -43,7 +39,7 @@ The changelog is empty because this is the first release and so there is no prev
 
 ## Rule
 
-The changelog lists commits returned by GitHub's Compare API in the order returned (chronological, oldest first). Each entry uses the full SHA and only the first line of the commit message, prefixed with `* ` under a `## Changelog` heading. The output preserves a trailing newline.
+The changelog lists the commits between the provided start and end tags, in chronological order (oldest first).
 
 ### Example
 
@@ -51,10 +47,11 @@ Given there are two commits between the provided start and end tags:
 
 | Commit sequence | SHA | Subject |
 |---|---|---|
-| Older commit | d2a639fa773e845a814604b035a88e52962d3e65 | Make root test discovery explicit (#755) |
-| Newer commit | 02cafc3f13641ad595c086fc86990603414f630b | Require examples to start with text (#758) |
+| Older commit | `d2a639fa773e845a814604b035a88e52962d3e65` | Make root test discovery explicit (#755) |
+| Newer commit | `02cafc3f13641ad595c086fc86990603414f630b` | Require examples to start with text (#758) |
 
-**Then** the `changelog` produced by the action is:
+**Then**
+- The `changelog` produced by the action is:
 
 ```markdown
 ## Changelog
@@ -72,11 +69,11 @@ If there is only one commit between the provided start and end tags, the changel
 ### Example
 
 Given there is one commit between the provided start and end tags:
+  - SHA: `290c2c6b2fe6bd0560da2b445c22ea7675eb79c9`
+  - Subject: `Expose previous semantic version (#1103)`
 
-- SHA: `290c2c6b2fe6bd0560da2b445c22ea7675eb79c9`
-- Subject: `Expose previous semantic version (#1103)`
-
-**Then** the `changelog` produced by the action is:
+**Then**
+- The `changelog` produced by the action is:
 
 ```markdown
 ## Changelog
@@ -93,17 +90,17 @@ Commit bodies are excluded from the generated changelog.
 ### Example
 
 Given there is one commit between the provided start and end tags:
+  - SHA: `02cafc3f13641ad595c086fc86990603414f630b`
+  - Subject: `Require examples to start with text (#758)`
+  - Body:
+    ```text
+    Read #756 for context.
 
-- SHA: `02cafc3f13641ad595c086fc86990603414f630b`
-- Subject: `Require examples to start with text (#758)`
-- Body:
-  ```text
-  Read #756 for context.
+    * Remove unused NonEmptyArray alias
+    ```
 
-  * Remove unused NonEmptyArray alias
-  ```
-
-**Then** the `changelog` produced by the action is:
+**Then**
+- The `changelog` produced by the action is:
 
 ```markdown
 ## Changelog
@@ -117,14 +114,14 @@ Given there is one commit between the provided start and end tags:
 
 A commit with an empty subject is included in the changelog with its full SHA and an empty subject.
 
-### Examples
+### Example
 
 | Commit SHA | Commit subject | Commit body | Changelog entry |
 |---|---|---|---|
-| 0123456789abcdef0123456789abcdef01234567 |  |  | * 0123456789abcdef0123456789abcdef01234567 |
-| 0123456789abcdef0123456789abcdef01234567 |  | A commit body | * 0123456789abcdef0123456789abcdef01234567 |
-| 0123456789abcdef0123456789abcdef01234567 | A normal commit subject |  | * 0123456789abcdef0123456789abcdef01234567 A normal commit subject |
-| 0123456789abcdef0123456789abcdef01234567 | A normal commit subject | A commit body | * 0123456789abcdef0123456789abcdef01234567 A normal commit subject |
+| `0123456789abcdef0123456789abcdef01234567` |  |  | `* 0123456789abcdef0123456789abcdef01234567` |
+| `0123456789abcdef0123456789abcdef01234567` |  | `A commit body` | `* 0123456789abcdef0123456789abcdef01234567` |
+| `0123456789abcdef0123456789abcdef01234567` | `A normal commit subject` |  | `* 0123456789abcdef0123456789abcdef01234567 A normal commit subject` |
+| `0123456789abcdef0123456789abcdef01234567` | `A normal commit subject` | `A commit body` | `* 0123456789abcdef0123456789abcdef01234567 A normal commit subject` |
 
 ---
 
@@ -136,10 +133,10 @@ The names of the provided start and end tags are irrelevant. They are not interp
 
 | Start tag | End tag | Allowed? | Notes |
 |---|---|---|---|
-| v1.0.0 | v1.0.1 | Yes |  |
-| v1.0.1 | v1.0.0 | Yes | Although the tag names appear to be wrongly ordered, only their associated commits determine whether the ordering is correct. |
-| release-2026-01 | release-2026-02 | Yes |  |
-| some-tag | another-tag | Yes |  |
+| `v1.0.0` | `v1.0.1` | Yes |  |
+| `v1.0.1` | `v1.0.0` | Yes | Although the tag names appear to be wrongly ordered, only their associated commits determine whether the ordering is correct. |
+| `release-2026-01` | `release-2026-02` | Yes |  |
+| `some-tag` | `another-tag` | Yes |  |
 
 ---
 
@@ -151,10 +148,10 @@ If the start and end tags are identical, changelog generation fails because the 
 
 | Start tag | End tag | Allowed? |
 |---|---|---|
-| some-tag | some-tag | No |
-| some-other-tag | some-other-tag | No |
-| some-tag | some-other-tag | Yes |
-| some-other-tag | some-tag | Yes |
+| `some-tag` | `some-tag` | No |
+| `some-other-tag` | `some-other-tag` | No |
+| `some-tag` | `some-other-tag` | Yes |
+| `some-other-tag` | `some-tag` | Yes |
 
 ---
 
@@ -248,7 +245,7 @@ If the start tag is after the end tag, changelog generation fails because the co
 
 ## Rule
 
-The changelog contains at most 250 commits. If there are more than 250 commits between the provided tags, the changelog contains only the 250 most recent commits returned by the Compare API. The action does not paginate.
+The changelog contains at most 250 commits. If there are more than 250 commits between the provided tags, the changelog contains only the 250 most recent commits.
 
 ### Example
 
@@ -274,26 +271,10 @@ When the changelog is generated
 
 A commit subject containing Markdown characters is included in the changelog verbatim, without escaping those characters.
 
-### Examples
+### Example
 
 | Commit SHA | Commit subject | Changelog entry |
 |---|---|---|
-| 0123456789abcdef0123456789abcdef01234567 | Fix *bold* formatting in [changelog](#123) | * 0123456789abcdef0123456789abcdef01234567 Fix *bold* formatting in [changelog](#123) |
-
----
-
-## Rule
-
-During interim validation, the release workflow runs the changelog action alongside GoReleaser, prints the complete changelog output to the workflow log, and continues using GoReleaser to create the GitHub Release.
-
-### Example
-
-Given the release workflow runs the changelog action and GoReleaser
-
-When the workflow supplies the previous and current tags from the semantic-version-calculator job outputs
-
-**Then** it prints the complete changelog output to the workflow log
-
-And GoReleaser remains in place and continues to create the GitHub Release.
+| `0123456789abcdef0123456789abcdef01234567` | `Fix *bold* formatting in [changelog](#123)` | `* 0123456789abcdef0123456789abcdef01234567 Fix *bold* formatting in [changelog](#123)` |
 
 ---
