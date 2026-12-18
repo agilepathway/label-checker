@@ -29,7 +29,7 @@ jobs:
     steps:
       -
         name: Validate release label
-        uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
+        uses: agilepathway/label-checker@e9d4c3a84ac46f3b17a0f0b8882550b6bb1ff836  # v2.1.44
         with:
           one_of: ${{ env.RELEASE_LABELS }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -51,7 +51,7 @@ jobs:
       -
         name: Check release label
         id: check-release-label
-        uses: agilepathway/label-checker@3dca9bb055f3141e40b515dc24027402b304ac34  # v2.1.7
+        uses: agilepathway/label-checker@e9d4c3a84ac46f3b17a0f0b8882550b6bb1ff836  # v2.1.44
         with:
           one_of: ${{ env.RELEASE_LABELS }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
