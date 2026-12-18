@@ -12,6 +12,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { renderSpecification } from "../../../../shared/specification-by-example/src/markdown-renderer.ts";
+import { githubReleaseChangelogSpecification } from "./github-release-changelog-specification.ts";
+
 const repository = "agilepathway/release-changelog-spec";
 const firstSha = "a".repeat(40);
 const secondSha = "b".repeat(40);
@@ -25,6 +28,23 @@ type Comparison = {
 	status: "ahead" | "behind" | "diverged" | "identical";
 	total_commits: number;
 };
+
+test("published GitHub release changelog specification is up to date", async () => {
+	const publishedMarkdown = await readFile(
+		new URL("../spec/github-release-changelog.md", import.meta.url),
+		"utf8",
+	);
+	const expectedMarkdown = renderSpecification(
+		githubReleaseChangelogSpecification,
+	);
+
+	assert.equal(
+		publishedMarkdown,
+		expectedMarkdown,
+		"Published github-release-changelog.md is stale. Regenerate it with:\n" +
+			"npm run publish:github-release-changelog-spec",
+	);
+});
 
 class FakeGitHubApi {
 	private readonly server: Server;
